@@ -241,9 +241,15 @@ function Main() {
     });
 
     brick.buttonEnter.pauseUntil(ButtonEvent.Pressed); // Ждём нажатия
-    const path = navigation.algorithmDijkstra(navigation.getCurrentPosition(), 1);
-    console.log(`Путь: ${path.join(' -> ')}`);
+    const path = navigation.algorithmDijkstra(navigation.getCurrentPosition(), 4);
+    console.log(`Путь1: ${path.join(' -> ')}`);
     navigation.followLineByPath(path, AfterLineMotion.SmoothRolling);
+
+    brick.buttonEnter.pauseUntil(ButtonEvent.Pressed); // Ждём нажатия
+
+    const path2 = navigation.algorithmDijkstra(navigation.getCurrentPosition(), 3);
+    console.log(`Путь2: ${path.join(' -> ')}`);
+    navigation.followLineByPath(path2, AfterLineMotion.SmoothRolling);
 }
 
 Main();

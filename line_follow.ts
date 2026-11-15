@@ -534,20 +534,22 @@ namespace motions {
             if (params.Kf >= 0) lineFollowLeftIntersectionKf = Math.abs(params.Kf);
         }
 
-        pidLineFollow.setGains(lineFollowLeftIntersectionKp * 1.7, 0, lineFollowLeftIntersectionKd * 2.5); // Установка коэффицентов регулятора
+        const lineSearchKp = 0.7;
+
+        pidLineFollow.setGains(lineSearchKp, 0, 0); // Установка коэффицентов регулятора
         pidLineFollow.setDerivativeFilter(lineFollowLeftIntersectionKf); // Установить фильтр дифференциального регулятора
         pidLineFollow.setControlSaturation(-200, 200); // Установка диапазона регулирования регулятора
         pidLineFollow.setPoint(0); // Установить нулевую уставку регулятору
         pidLineFollow.reset(); // Сброс регулятора
 
         const searchSpeed = Math.min(lineFollowLeftIntersectionV, 30);
-        let isAligned = false;
-        let stableCount = 0;
+        const lineSearchTimeoutMs = 1000; // Максимальное время на выравнивание
 
-        // Подруливаем плавно к линии
-        // steeringUntilFindLine(LineSensor.Right, getSteeringAtSearchLineForLineFollowOneSensor() * (lineLocation == LineLocation.Inside ? -1 : 1), lineFollowLeftIntersectionV);
-
-        let prevTime = control.millis(); // Переменная времени за предыдущую итерацию цикла
+        let isLineFound = false;
+        let onLineCount = 0;
+        
+        const startTime = control.millis(); // Засекаем время старта
+        let prevTime = startTime; // Переменная времени за предыдущую итерацию цикла
         while (true) { // Цикл регулирования движения по линии
             const currTime = control.millis(); // Текущее время
             const dt = currTime - prevTime; // Время за которое выполнился цикл
@@ -557,23 +559,22 @@ namespace motions {
             let error = 0; // Переменная для хранения ошибки регулирования
             if (lineLocation == LineLocation.Inside) error = getLineFollowSetPoint() - refRightLS; // Ошибка регулирования
             else if (lineLocation == LineLocation.Outside) error = refRightLS - getLineFollowSetPoint(); // Ошибка регулирования
-            // Фаза 1: Ждём, пока ПИД сам плавно заведёт робота на границу и стабилизирует его
-            if (!isAligned) {
-                if (Math.abs(error) < 20) {
-                    stableCount++;
-                    if (stableCount >= 5) {
-                        isAligned = true;
-                        // Фаза 2: Переключаемся на мягкие рабочие коэффициенты и полную скорость
-                        pidLineFollow.setGains(lineFollowLeftIntersectionKp, lineFollowLeftIntersectionKi, lineFollowLeftIntersectionKd);
-                        pidLineFollow.reset();
-                    }
-                } else {
-                    stableCount = 0;
+            if (!isLineFound) { // Ждём, пока ПИД сам плавно заведёт робота на границу и стабилизирует его
+                const isTimeOut = (currTime - startTime) >= lineSearchTimeoutMs;
+
+                if (Math.abs(error) < 20) onLineCount++;
+                else onLineCount = 0;
+
+                // Переключаемся, если поймали границу 5 раз подряд ИЛИ вышло время
+                if (onLineCount >= 5 || isTimeOut) { // Переключаемся на мягкие рабочие коэффициенты и полную скорость
+                    isLineFound = true;
+                    pidLineFollow.setGains(lineFollowLeftIntersectionKp, lineFollowLeftIntersectionKi, lineFollowLeftIntersectionKd);
+                    pidLineFollow.reset();
                 }
             }
-            if (isAligned && Math.abs(error) <= getLineFollowOneSensorConditionMaxErr() && refLeftLS < getLineFollowRefThreshold()) break; // Проверка на перекрёсток, когда робот едет по линии
+            if (isLineFound && Math.abs(error) <= getLineFollowOneSensorConditionMaxErr() && refLeftLS < getLineFollowRefThreshold()) break; // Проверка на перекрёсток, когда робот едет по линии
             const u = pidLineFollow.compute(dt == 0 ? 1 : dt, -error); // Управляющее воздействие
-            const currentSpeed = isAligned ? lineFollowLeftIntersectionV : searchSpeed;
+            const currentSpeed = isLineFound ? lineFollowLeftIntersectionV : searchSpeed;
             chassis.regulatorSteering(u, currentSpeed); // Команда моторам
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
             control.pauseUntilTimeMs(currTime, getLineFollowLoopDt()); // Ожидание выполнения цикла
@@ -609,20 +610,22 @@ namespace motions {
             if (params.Kf >= 0) lineFollowRightIntersectionKf = Math.abs(params.Kf);
         }
 
-        pidLineFollow.setGains(lineFollowRightIntersectionKp * 1.7, 0, lineFollowRightIntersectionKd * 2.5); // Установка коэффицентов регулятора
+        const lineSearchKp = 0.7;
+
+        pidLineFollow.setGains(lineSearchKp, 0, 0); // Установка коэффицентов регулятора
         pidLineFollow.setDerivativeFilter(lineFollowRightIntersectionKf); // Установить фильтр дифференциального регулятора
         pidLineFollow.setControlSaturation(-200, 200); // Установка диапазона регулирования регулятора
         pidLineFollow.setPoint(0); // Установить нулевую уставку регулятору
         pidLineFollow.reset(); // Сброс регулятора
 
         const searchSpeed = Math.min(lineFollowLeftIntersectionV, 30);
-        let isAligned = false;
-        let stableCount = 0;
+        const alignTimeoutMs = 1000; // Максимальное время на выравнивание
+        
+        let isLineFound = false;
+        let onLineCount = 0;
 
-        // Подруливаем плавно к линии
-        // steeringUntilFindLine(LineSensor.Left, getSteeringAtSearchLineForLineFollowOneSensor() * (lineLocation == LineLocation.Inside ? 1 : -1), lineFollowRightIntersectionV);
-
-        let prevTime = control.millis(); // Переменная времени за предыдущую итерацию цикла
+        const startTime = control.millis(); // Засекаем время старта
+        let prevTime = startTime; // Переменная времени за предыдущую итерацию цикла
         while (true) { // Цикл регулирования движения по линии
             const currTime = control.millis(); // Текущее время
             const dt = currTime - prevTime; // Время за которое выполнился цикл
@@ -632,23 +635,22 @@ namespace motions {
             let error = 0; // Переменная для хранения ошибки регулирования
             if (lineLocation == LineLocation.Inside) error = refLeftLS - getLineFollowSetPoint(); // Ошибка регулирования
             else if (lineLocation == LineLocation.Outside) error = getLineFollowSetPoint() - refLeftLS; // Ошибка регулирования
-            // Фаза 1: Ждём, пока ПИД сам плавно заведёт робота на границу и стабилизирует его
-            if (!isAligned) {
-                if (Math.abs(error) < 20) {
-                    stableCount++;
-                    if (stableCount >= 5) {
-                        isAligned = true;
-                        // Фаза 2: Переключаемся на мягкие рабочие коэффициенты и полную скорость
-                        pidLineFollow.setGains(lineFollowRightIntersectionKp, lineFollowRightIntersectionKi, lineFollowRightIntersectionKd);
-                        pidLineFollow.reset();
-                    }
-                } else {
-                    stableCount = 0;
+            if (!isLineFound) { // Ждём, пока ПИД сам плавно заведёт робота на границу и стабилизирует его
+                const isTimeOut = (currTime - startTime) >= alignTimeoutMs;
+
+                if (Math.abs(error) < 20) onLineCount++;
+                else onLineCount = 0;
+
+                // Переключаемся, если поймали границу 5 раз подряд ИЛИ вышло время
+                if (onLineCount >= 5 || isTimeOut) { // Переключаемся на мягкие рабочие коэффициенты и полную скорость
+                    isLineFound = true;
+                    pidLineFollow.setGains(lineFollowLeftIntersectionKp, lineFollowLeftIntersectionKi, lineFollowLeftIntersectionKd);
+                    pidLineFollow.reset();
                 }
             }
-            if (isAligned && Math.abs(error) <= getLineFollowOneSensorConditionMaxErr() && refRightLS < getLineFollowRefThreshold()) break; // Проверка на перекрёсток в момент, когда робот едет по линии
+            if (isLineFound && Math.abs(error) <= getLineFollowOneSensorConditionMaxErr() && refRightLS < getLineFollowRefThreshold()) break; // Проверка на перекрёсток в момент, когда робот едет по линии
             const u = pidLineFollow.compute(dt == 0 ? 1 : dt, -error); // Управляющее воздействие
-            const currentSpeed = isAligned ? lineFollowLeftIntersectionV : searchSpeed;
+            const currentSpeed = isLineFound ? lineFollowLeftIntersectionV : searchSpeed;
             chassis.regulatorSteering(u, currentSpeed); // Команда моторам
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
             control.pauseUntilTimeMs(currTime, getLineFollowLoopDt()); // Ожидание выполнения цикла
@@ -656,7 +658,6 @@ namespace motions {
         music.playToneInBackground(262, 250); // Издаём сигнал завершения
         motions.actionAfterLineMotion({ actionAfterMotion, lineFollowMode: LineFollowMode.LeftSensor, v: lineFollowRightIntersectionV }); // Действие после алгоритма движения
     }
-
 }
 
 namespace motions {
