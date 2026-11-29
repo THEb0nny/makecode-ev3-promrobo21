@@ -26,14 +26,14 @@ namespace motions {
     export let lineFollowLeftIntersectionKi = 0; // Переменная для хранения коэффицента интегорального регулятора при движении по линии правым датчиком до левого перекрёстка
     export let lineFollowLeftIntersectionKd = 0; // Переменная для хранения коэффицента дифференциального регулятора при движении по линии правым датчиком до левого перекрёстка
     export let lineFollowLeftIntersectionKf = 0; // Переменная для хранения коэффицента фильтра дифференциального регулятора при движении по линии правым датчиком до левого перекрёстка
-    export let lineFollowLeftIntersectionSearchKp = 0.7; // Переменная для хранения коэффициента пропорционального регулятора при поиске линии правым датчиком до левого перекрёстка
+    export let lineFollowLeftIntersectionSearchKp = 1; // Переменная для хранения коэффициента пропорционального регулятора при поиске линии правым датчиком до левого перекрёстка
     
     export let lineFollowRightIntersectionV = 50; // Переменная для хранения скорости при движении по линии левым датчиком до правого перекрёстка
     export let lineFollowRightIntersectionKp = 0.7; // Переменная для хранения коэффицента пропорционального регулятора при движении по линии левым датчиком до правого перекрёстка
     export let lineFollowRightIntersectionKi = 0; // Переменная для хранения коэффицента интегорального регулятора при движении по линии левым датчиком до правого перекрёстка
     export let lineFollowRightIntersectionKd = 0; // Переменная для хранения коэффицента дифференциального регулятора при движении по линии левым датчиком до правого перекрёстка
     export let lineFollowRightIntersectionKf = 0; // Переменная для хранения коэффицента фильтра дифференциального регулятора при движении по линии левым датчиком до правого перекрёстка
-    export let lineFollowRightIntersectionSearchKp = 0.7; // Переменная для хранения коэффициента пропорционального регулятора при поиске линии левым датчиком до правого перекрёстка
+    export let lineFollowRightIntersectionSearchKp = 1; // Переменная для хранения коэффициента пропорционального регулятора при поиске линии левым датчиком до правого перекрёстка
 
     export let lineFollowToDistance2SensorV = 50; // Переменная для хранения скорости при движения по линии двумя датчиками на расстояние
     export let lineFollowToDistance2SensorKp = 0.4; // Переменная для хранения коэффицента пропорционального регулятора при движения по линии двумя датчиками на расстояние
@@ -527,13 +527,14 @@ namespace motions {
     //% subcategory="По линии"
     //% group="Движение по линии до перекрёстка"
     //% blockHidden="true"
-    export function lineFollowToLeftIntersection(lineLocation: LineLocation, actionAfterMotion: AfterLineMotion, params?: params.LineFollow, debug: boolean = false) {
+    export function lineFollowToLeftIntersection(lineLocation: LineLocation, actionAfterMotion: AfterLineMotion, params?: params.LineFollow1S, debug: boolean = false) {
         if (params) { // Если были переданы параметры
             if (params.v >= 0) lineFollowLeftIntersectionV = Math.abs(params.v);
             if (params.Kp >= 0) lineFollowLeftIntersectionKp = Math.abs(params.Kp);
             if (params.Ki >= 0) lineFollowLeftIntersectionKi = Math.abs(params.Ki);
             if (params.Kd >= 0) lineFollowLeftIntersectionKd = Math.abs(params.Kd);
             if (params.Kf >= 0) lineFollowLeftIntersectionKf = Math.abs(params.Kf);
+            if (params.SearchKp >= 0) lineFollowLeftIntersectionSearchKp = Math.abs(params.SearchKp);
         }
 
         pidLineFollow.setGains(lineFollowLeftIntersectionSearchKp, 0, 0); // Установка коэффицентов регулятора
@@ -601,13 +602,14 @@ namespace motions {
     //% subcategory="По линии"
     //% group="Движение по линии до перекрёстка"
     //% blockHidden="true"
-    export function lineFollowToRightIntersection(lineLocation: LineLocation, actionAfterMotion: AfterLineMotion, params?: params.LineFollow, debug: boolean = false) {
+    export function lineFollowToRightIntersection(lineLocation: LineLocation, actionAfterMotion: AfterLineMotion, params?: params.LineFollow1S, debug: boolean = false) {
         if (params) { // Если были переданы параметры
             if (params.v >= 0) lineFollowRightIntersectionV = Math.abs(params.v);
             if (params.Kp >= 0) lineFollowRightIntersectionKp = Math.abs(params.Kp);
             if (params.Ki >= 0) lineFollowRightIntersectionKi = Math.abs(params.Ki);
             if (params.Kd >= 0) lineFollowRightIntersectionKd = Math.abs(params.Kd);
             if (params.Kf >= 0) lineFollowRightIntersectionKf = Math.abs(params.Kf);
+            if (params.SearchKp >= 0) lineFollowRightIntersectionSearchKp = Math.abs(params.SearchKp);
         }
 
         pidLineFollow.setGains(lineFollowRightIntersectionSearchKp, 0, 0); // Установка коэффицентов регулятора

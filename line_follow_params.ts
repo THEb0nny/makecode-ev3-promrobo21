@@ -7,7 +7,11 @@ namespace params {
         Ki?: number;
         Kd?: number;
         Kf?: number;
-        dir?: number
+    }
+
+    // Расширенный интерфейс для движения одним датчиком (с фазой поиска линии)
+    export interface LineFollow1S extends LineFollow {
+        SearchKp?: number;
     }
 
     /**
