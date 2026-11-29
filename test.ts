@@ -247,7 +247,7 @@ function Main() {
 
     brick.buttonEnter.pauseUntil(ButtonEvent.Pressed); // Ждём нажатия
 
-    const path2 = navigation.algorithmDijkstra(navigation.getCurrentPosition(), 3);
+    const path2 = navigation.algorithmDijkstra(navigation.getCurrentPosition(), 15);
     console.log(`Путь2: ${path.join(' -> ')}`);
     navigation.followLineByPath(path2, AfterLineMotion.SmoothRolling);
 }

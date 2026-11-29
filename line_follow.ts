@@ -618,7 +618,7 @@ namespace motions {
         pidLineFollow.setPoint(0); // Установить нулевую уставку регулятору
         pidLineFollow.reset(); // Сброс регулятора
 
-        const searchSpeed = Math.min(lineFollowLeftIntersectionV, 30);
+        const searchSpeed = Math.min(lineFollowRightIntersectionV, 30);
         const alignTimeoutMs = 1000; // Максимальное время на выравнивание
         
         let isLineFound = false;
@@ -644,13 +644,13 @@ namespace motions {
                 // Переключаемся, если поймали границу 5 раз подряд ИЛИ вышло время
                 if (onLineCount >= 5 || isTimeOut) { // Переключаемся на мягкие рабочие коэффициенты и полную скорость
                     isLineFound = true;
-                    pidLineFollow.setGains(lineFollowLeftIntersectionKp, lineFollowLeftIntersectionKi, lineFollowLeftIntersectionKd);
+                    pidLineFollow.setGains(lineFollowRightIntersectionKp, lineFollowRightIntersectionKi, lineFollowRightIntersectionKd);
                     pidLineFollow.reset();
                 }
             }
             if (isLineFound && Math.abs(error) <= getLineFollowOneSensorConditionMaxErr() && refRightLS < getLineFollowRefThreshold()) break; // Проверка на перекрёсток в момент, когда робот едет по линии
             const u = pidLineFollow.compute(dt == 0 ? 1 : dt, -error); // Управляющее воздействие
-            const currentSpeed = isLineFound ? lineFollowLeftIntersectionV : searchSpeed;
+            const currentSpeed = isLineFound ? lineFollowRightIntersectionV : searchSpeed;
             chassis.regulatorSteering(u, currentSpeed); // Команда моторам
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
             control.pauseUntilTimeMs(currTime, getLineFollowLoopDt()); // Ожидание выполнения цикла
@@ -786,7 +786,7 @@ namespace motions {
         const emrPrev = chassis.rightMotor.angle();
 
         // Подруливаем плавно к линии
-        steeringUntilFindLine(LineSensor.Left, getSteeringAtSearchLineForLineFollowOneSensor() * (lineLocation == LineLocation.Inside ? 1 : -1), lineFollowLeftIntersectionV);
+        steeringUntilFindLine(LineSensor.Left, getSteeringAtSearchLineForLineFollowOneSensor() * (lineLocation == LineLocation.Inside ? 1 : -1), lineFollowToDistanceLeftSensorV);
 
         let prevTime = control.millis(); // Переменная времени за предыдущую итерацию цикла
         while (true) { // Пока моторы не достигнули градусов вращения
@@ -807,7 +807,7 @@ namespace motions {
             control.pauseUntilTimeMs(currTime, getLineFollowLoopDt()); // Ожидание выполнения цикла
         }
         music.playToneInBackground(262, 250); // Издаём сигнал завершения
-        motions.actionAfterLineMotion({ actionAfterMotion, lineFollowMode: LineFollowMode.RightSensor, v: lineFollowToDistanceLeftSensorV }); // Действие после алгоритма движения
+        motions.actionAfterLineMotion({ actionAfterMotion, lineFollowMode: LineFollowMode.LeftSensor, v: lineFollowToDistanceLeftSensorV }); // Действие после алгоритма движения
     }
 
     /**
@@ -848,7 +848,7 @@ namespace motions {
         const emrPrev = chassis.rightMotor.angle();
 
         // Подруливаем плавно к линии
-        steeringUntilFindLine(LineSensor.Right, getSteeringAtSearchLineForLineFollowOneSensor() * (lineLocation == LineLocation.Inside ? -1 : 1), lineFollowLeftIntersectionV);
+        steeringUntilFindLine(LineSensor.Right, getSteeringAtSearchLineForLineFollowOneSensor() * (lineLocation == LineLocation.Inside ? -1 : 1), lineFollowToDistanceRightSensorV);
 
         let prevTime = control.millis(); // Переменная предыдущего времения для цикла регулирования
         while (true) { // Пока моторы не достигнули градусов вращения
@@ -869,6 +869,6 @@ namespace motions {
             control.pauseUntilTimeMs(currTime, getLineFollowLoopDt()); // Ожидание выполнения цикла
         }
         music.playToneInBackground(262, 250); // Издаём сигнал завершения
-        motions.actionAfterLineMotion({ actionAfterMotion, lineFollowMode: LineFollowMode.LeftSensor, v: lineFollowToDistanceRightSensorV} ); // Действие после алгоритма движения
+        motions.actionAfterLineMotion({ actionAfterMotion, lineFollowMode: LineFollowMode.RightSensor, v: lineFollowToDistanceRightSensorV} ); // Действие после алгоритма движения
     }
 }
