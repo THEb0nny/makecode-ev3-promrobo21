@@ -46,12 +46,14 @@ namespace motions {
     export let lineFollowToDistanceLeftSensorKi = 0; // Переменная для хранения коэффицента интегорального регулятора при движения по линии левым датчиком на расстояние
     export let lineFollowToDistanceLeftSensorKd = 0; // Переменная для хранения коэффицента дифференциального регулятора при движения по линии левым датчиком на расстояние
     export let lineFollowToDistanceLeftSensorKf = 0; // Переменная для хранения коэффицента фильтра дифференциального регулятора при движения по линии левым датчиком на расстояние
+    export let lineFollowToDistanceLeftSensorSearchKp = 1; // Переменная для хранения коэффициента пропорционального регулятора при поиске линии левым датчиком
 
     export let lineFollowToDistanceRightSensorV = 50; // Переменная для хранения скорости при движения по линии правым датчиком на расстояние
     export let lineFollowToDistanceRightSensorKp = 0.7; // Переменная для хранения коэффицента пропорционального регулятора при движения по линии правым датчиком на расстояние
     export let lineFollowToDistanceRightSensorKi = 0; // Переменная для хранения коэффицента интегорального регулятора при движения по линии правым датчиком на расстояние
     export let lineFollowToDistanceRightSensorKd = 0; // Переменная для хранения коэффицента дифференциального регулятора при движения по линии правым датчиком на расстояние
     export let lineFollowToDistanceRightSensorKf = 0; // Переменная для хранения коэффицента фильтра дифференциального регулятора при движения по линии правым датчиком на расстояние
+    export let lineFollowToDistanceRightSensorSearchKp = 1; // Переменная для хранения коэффициента пропорционального регулятора при поиске линии правым датчиком
 
     export const pidLineFollow = new automation.PIDController(); // PID для регулирования движения по линии
 
@@ -736,7 +738,7 @@ namespace motions {
     //% weight="76"
     //% subcategory="По линии"
     //% group="Движение по линии на расстояние"
-    export function lineFollowToDistanceByOneSensor(dist: number, followLineSensor: FollowLineSensor, actionAfterMotion: AfterLineMotion, params?: params.LineFollow, debug: boolean = false) {
+    export function lineFollowToDistanceByOneSensor(dist: number, followLineSensor: FollowLineSensor, actionAfterMotion: AfterLineMotion, params?: params.LineFollow1S, debug: boolean = false) {
         if (followLineSensor == FollowLineSensor.LeftInside) {
             lineFollowToDistanceByLeftSensor(LineLocation.Inside, dist, actionAfterMotion, params, debug);
         } else if (followLineSensor == FollowLineSensor.LeftOutside) {
@@ -766,13 +768,14 @@ namespace motions {
     //% subcategory="По линии"
     //% group="Движение по линии на расстояние"
     //% blockHidden="true"
-    export function lineFollowToDistanceByLeftSensor(lineLocation: LineLocation, dist: number, actionAfterMotion: AfterLineMotion, params?: params.LineFollow, debug: boolean = false) {
+    export function lineFollowToDistanceByLeftSensor(lineLocation: LineLocation, dist: number, actionAfterMotion: AfterLineMotion, params?: params.LineFollow1S, debug: boolean = false) {
         if (params) { // Если были переданы параметры
             if (params.v >= 0) lineFollowToDistanceLeftSensorV = Math.abs(params.v);
             if (params.Kp >= 0) lineFollowToDistanceLeftSensorKp = Math.abs(params.Kp);
             if (params.Ki >= 0) lineFollowToDistanceLeftSensorKi = Math.abs(params.Ki);
             if (params.Kd >= 0) lineFollowToDistanceLeftSensorKd = Math.abs(params.Kd);
             if (params.Kf >= 0) lineFollowToDistanceLeftSensorKf = Math.abs(params.Kf);
+            if (params.SearchKp >= 0) lineFollowToDistanceLeftSensorSearchKp = Math.abs(params.SearchKp);
         }
 
         pidLineFollow.setGains(lineFollowToDistanceLeftSensorKp, lineFollowToDistanceLeftSensorKi, lineFollowToDistanceLeftSensorKd); // Установка коэффицентов ПИД регулятора
@@ -828,13 +831,14 @@ namespace motions {
     //% subcategory="По линии"
     //% group="Движение по линии на расстояние"
     //% blockHidden="true"
-    export function lineFollowToDistanceByRightSensor(lineLocation: LineLocation, dist: number, actionAfterMotion: AfterLineMotion, params?: params.LineFollow, debug: boolean = false) {
+    export function lineFollowToDistanceByRightSensor(lineLocation: LineLocation, dist: number, actionAfterMotion: AfterLineMotion, params?: params.LineFollow1S, debug: boolean = false) {
         if (params) { // Если были переданы параметры
             if (params.v >= 0) lineFollowToDistanceRightSensorV = Math.abs(params.v);
             if (params.Kp >= 0) lineFollowToDistanceRightSensorKp = Math.abs(params.Kp);
             if (params.Ki >= 0) lineFollowToDistanceRightSensorKi = Math.abs(params.Ki);
             if (params.Kd >= 0) lineFollowToDistanceRightSensorKd = Math.abs(params.Kd);
             if (params.Kf >= 0) lineFollowToDistanceRightSensorKf = Math.abs(params.Kf);
+            if (params.SearchKp >= 0) lineFollowToDistanceRightSensorSearchKp = Math.abs(params.SearchKp);
         }
 
         pidLineFollow.setGains(lineFollowToDistanceRightSensorKp, lineFollowToDistanceRightSensorKi, lineFollowToDistanceRightSensorKd); // Установка коэффицентов ПИД регулятора
