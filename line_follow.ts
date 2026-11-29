@@ -26,12 +26,14 @@ namespace motions {
     export let lineFollowLeftIntersectionKi = 0; // Переменная для хранения коэффицента интегорального регулятора при движении по линии правым датчиком до левого перекрёстка
     export let lineFollowLeftIntersectionKd = 0; // Переменная для хранения коэффицента дифференциального регулятора при движении по линии правым датчиком до левого перекрёстка
     export let lineFollowLeftIntersectionKf = 0; // Переменная для хранения коэффицента фильтра дифференциального регулятора при движении по линии правым датчиком до левого перекрёстка
-
+    export let lineFollowLeftIntersectionSearchKp = 0.7; // Переменная для хранения коэффициента пропорционального регулятора при поиске линии правым датчиком до левого перекрёстка
+    
     export let lineFollowRightIntersectionV = 50; // Переменная для хранения скорости при движении по линии левым датчиком до правого перекрёстка
     export let lineFollowRightIntersectionKp = 0.7; // Переменная для хранения коэффицента пропорционального регулятора при движении по линии левым датчиком до правого перекрёстка
     export let lineFollowRightIntersectionKi = 0; // Переменная для хранения коэффицента интегорального регулятора при движении по линии левым датчиком до правого перекрёстка
     export let lineFollowRightIntersectionKd = 0; // Переменная для хранения коэффицента дифференциального регулятора при движении по линии левым датчиком до правого перекрёстка
     export let lineFollowRightIntersectionKf = 0; // Переменная для хранения коэффицента фильтра дифференциального регулятора при движении по линии левым датчиком до правого перекрёстка
+    export let lineFollowRightIntersectionSearchKp = 0.7; // Переменная для хранения коэффициента пропорционального регулятора при поиске линии левым датчиком до правого перекрёстка
 
     export let lineFollowToDistance2SensorV = 50; // Переменная для хранения скорости при движения по линии двумя датчиками на расстояние
     export let lineFollowToDistance2SensorKp = 0.4; // Переменная для хранения коэффицента пропорционального регулятора при движения по линии двумя датчиками на расстояние
@@ -534,9 +536,7 @@ namespace motions {
             if (params.Kf >= 0) lineFollowLeftIntersectionKf = Math.abs(params.Kf);
         }
 
-        const lineSearchKp = 0.7;
-
-        pidLineFollow.setGains(lineSearchKp, 0, 0); // Установка коэффицентов регулятора
+        pidLineFollow.setGains(lineFollowLeftIntersectionSearchKp, 0, 0); // Установка коэффицентов регулятора
         pidLineFollow.setDerivativeFilter(lineFollowLeftIntersectionKf); // Установить фильтр дифференциального регулятора
         pidLineFollow.setControlSaturation(-200, 200); // Установка диапазона регулирования регулятора
         pidLineFollow.setPoint(0); // Установить нулевую уставку регулятору
@@ -610,9 +610,7 @@ namespace motions {
             if (params.Kf >= 0) lineFollowRightIntersectionKf = Math.abs(params.Kf);
         }
 
-        const lineSearchKp = 0.7;
-
-        pidLineFollow.setGains(lineSearchKp, 0, 0); // Установка коэффицентов регулятора
+        pidLineFollow.setGains(lineFollowRightIntersectionSearchKp, 0, 0); // Установка коэффицентов регулятора
         pidLineFollow.setDerivativeFilter(lineFollowRightIntersectionKf); // Установить фильтр дифференциального регулятора
         pidLineFollow.setControlSaturation(-200, 200); // Установка диапазона регулирования регулятора
         pidLineFollow.setPoint(0); // Установить нулевую уставку регулятору
