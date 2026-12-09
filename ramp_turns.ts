@@ -158,9 +158,9 @@ namespace chassis {
         let absDecelDeg = decelDeg !== undefined ? Math.abs(decelDeg) : absDeg * 0.25; // 25% на замедление
 
         if (absAccelDeg + absDecelDeg > absDeg) { // Проверка если ускорение + замедление > всего пути, обрезаем
-            const ratio = absDeg / (accelDeg + decelDeg);
-            accelDeg *= ratio;
-            decelDeg *= ratio;
+            const ratio = absDeg / (absAccelDeg + absDecelDeg);
+            absAccelDeg *= ratio;
+            absDecelDeg *= ratio;
         }
 
         const accelCalcMotRot = Math.round(Math.turnToTicks(absAccelDeg) * 2); // Расчёт угла поворота моторов для поворота для ускорения
