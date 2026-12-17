@@ -160,6 +160,11 @@ namespace navigation {
         for (let i = 0; i < path.length - 1; i++) { // Основной цикл обхода пути: идем по ребрам графа от i к i + 1
             const currentDirection = getCurrentDirection(); // Где робот сейчас
             const newDirection = getDirection(path[i], path[i + 1]); // Куда нужно ехать на текущем шаге
+            if (newDirection < 0) { // Если между узлами нет связи
+                console.log(`ERROR: No path from ${path[i]} to ${path[i + 1]}. Stop!`);
+                chassis.stop(Braking.Hold);
+                return;
+            }
             let afterMotion: AfterLineMotion;
             // Определение логики проезда перекрестка
             if (i === path.length - 2) { // Если это последний сегмент пути, используем действие, заданное пользователем (обычно остановка)

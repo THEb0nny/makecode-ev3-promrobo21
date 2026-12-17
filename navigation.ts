@@ -329,7 +329,8 @@ namespace navigation {
             }
             // Проверка на случайное повторное добавление одного и того же пути (a -> b)
             if (navigationMatrix[path.a][path.b] != -1) {
-                console.log(`Duplicate path ${path.a} -> ${path.b}`);
+                console.log(`Duplicate path ${path.a} -> ${path.b}. Path rejected.`);
+                continue;
             }
 
             // Вычисляем безопасный вес: если не задан или <= 0, ставим 1 для Дейкстры
@@ -341,7 +342,8 @@ namespace navigation {
                 // ДВУСТОРОННЯЯ ДОРОГА
                 // Если путь двусторонний pair[0] (a -> b), pair[1] (b -> a), проверяем и обратное направление
                 if (navigationMatrix[path.b][path.a] != -1) { // Проверяем обратное направление на дубликат перед записью
-                    console.log(`Duplicate reverse path ${path.b} -> ${path.a}`);
+                    console.log(`Duplicate reverse path ${path.b} -> ${path.a}. Path rejected.`);
+                    continue;
                 }
                 // Записываем глобальные направления движения в матрицу навигации
                 navigationMatrix[path.a][path.b] = pair[0]; // Направление a → b
