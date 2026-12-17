@@ -94,10 +94,10 @@ namespace chassis {
                 ((Math.abs(eml) + Math.abs(emr)) / 2 >= Math.abs(totalCalcMotRot))) break;
             const errorRaw = advmotctrls.getErrorSyncMotors(eml, emr, out.pwrLeft, out.pwrRight);
             const error = Math.clamp(-1000, 1000, errorRaw);
-            const u = pidChassisSync.compute(dt == 0 ? 1 : dt, -error);
+            const u = pidChassisSync.compute(dt <= 0 ? 1 : dt, -error);
             const powers = advmotctrls.getPwrSyncMotors(u, out.pwrLeft, out.pwrRight);
             setPower(powers.pwrLeft, powers.pwrRight);
-            control.pauseUntilTimeUs(currTime, 1000);
+            control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
         }
         stop(Braking.Hold); // Удерживание при торможении
     }
@@ -200,10 +200,10 @@ namespace chassis {
             } // Условие выхода: проверяем только движущееся колесо
             const errorRaw = advmotctrls.getErrorSyncMotors(eml, emr, out.pwrLeft, out.pwrRight);
             const error = Math.clamp(-1000, 1000, errorRaw);
-            const u = pidChassisSync.compute(dt == 0 ? 1 : dt, -error);
+            const u = pidChassisSync.compute(dt <= 0 ? 1 : dt, -error);
             const powers = advmotctrls.getPwrSyncMotors(u, out.pwrLeft, out.pwrRight);
             setPower(powers.pwrLeft, powers.pwrRight);
-            control.pauseUntilTimeUs(currTime, 1000);
+            control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
         }
         stop(Braking.Hold); // Удерживание при торможении
     }

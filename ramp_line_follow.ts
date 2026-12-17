@@ -37,10 +37,10 @@ namespace motions {
             const refLeftLS = sensors.getNormalizedReflectionValue(LineSensor.Left); // Нормализованное значение с левого датчика линии
             const refRightLS = sensors.getNormalizedReflectionValue(LineSensor.Right); // Нормализованное значение с правого датчика линии
             const error = refLeftLS - refRightLS; // Ошибка регулирования
-            const u = pidLineFollow.compute(dt == 0 ? 1 : dt, -error); // Управляющее воздействие
+            const u = pidLineFollow.compute(dt <= 0 ? 1 : dt, -error); // Управляющее воздействие
             chassis.regulatorSteering(u, out.pwr); // Команда моторам
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
-            control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла
+            control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
         }
         actionAfterMotion(braking); // Действие после алгоритма движения
     }
@@ -103,7 +103,7 @@ namespace motions {
         const emlPrev = chassis.leftMotor.angle(); // Значения с энкодеров моторов до запуска
         const emrPrev = chassis.rightMotor.angle();
 
-        const delayDt = getLineFollowLoopDt() * 1000;
+        const delayDt = getLineFollowLoopDt() * 1000; // Переменная регулирования цикла в мкс
 
         let prevTime = control.micros(); // Переменная времени за предыдущую итерацию цикла
         while (true) {
@@ -117,10 +117,10 @@ namespace motions {
             const refLeftLS = sensors.getNormalizedReflectionValue(LineSensor.Left); // Нормализованное значение с левого датчика линии
             const refRightLS = sensors.getNormalizedReflectionValue(LineSensor.Right); // Нормализованное значение с правого датчика линии
             const error = refLeftLS - refRightLS; // Ошибка регулирования
-            const u = pidLineFollow.compute(dt == 0 ? 1 : dt, -error); // Управляющее воздействие
+            const u = pidLineFollow.compute(dt <= 0 ? 1 : dt, -error); // Управляющее воздействие
             chassis.regulatorSteering(u, out.pwr); // Команда моторам
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
-            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла
+            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла в мкс
         }
         music.playToneInBackground(262, 250); // Издаём сигнал завершения
         actionAfterMotion(braking, rampLineFollowToDistance2SensorFinishV); // Действие после алгоритма движения
@@ -184,7 +184,7 @@ namespace motions {
         const emlPrev = chassis.leftMotor.angle(); // Значения с энкодеров моторов до запуска
         const emrPrev = chassis.rightMotor.angle();
 
-        const delayDt = getLineFollowLoopDt() * 1000;
+        const delayDt = getLineFollowLoopDt() * 1000; // Переменная регулирования цикла в мкс
 
         let prevTime = control.micros(); // Переменная времени за предыдущую итерацию цикла
         while (true) {
@@ -199,10 +199,10 @@ namespace motions {
             if (out.isDone && refLeftLS < getLineFollowRefThreshold() && refRightLS < getLineFollowRefThreshold()) break; // Проверка условия окончания движения на расстояние и на перекрёсток
             if (out.isDone) out.pwr = rampLineFollowCrossIntersection2SensorAfterDistV; // Устанавливаем скорость фишиша для продолжения движения
             const error = refLeftLS - refRightLS; // Ошибка регулирования
-            const u = pidLineFollow.compute(dt == 0 ? 1 : dt, -error); // Управляющее воздействие
+            const u = pidLineFollow.compute(dt <= 0 ? 1 : dt, -error); // Управляющее воздействие
             chassis.regulatorSteering(u, out.pwr); // Команда моторам
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
-            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла
+            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла в мкс
         }
         music.playToneInBackground(262, 250); // Издаём сигнал завершения
         motions.actionAfterLineMotion({ actionAfterMotion, v: rampLineFollowCrossIntersection2SensorAfterDistV }); // Действие после алгоритма движения

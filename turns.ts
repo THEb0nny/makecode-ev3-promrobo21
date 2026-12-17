@@ -56,10 +56,10 @@ namespace chassis {
             if ((Math.abs(eml) + Math.abs(emr)) / 2 >= calcMotRot) break;
             const errorRaw = advmotctrls.getErrorSyncMotors(eml, emr, vLeft, vRight);
             const error = Math.clamp(-1000, 1000, errorRaw);
-            const u = pidChassisSync.compute(dt == 0 ? 1 : dt, -error);
+            const u = pidChassisSync.compute(dt <= 0 ? 1 : dt, -error);
             const powers = advmotctrls.getPwrSyncMotors(u, vLeft, vRight);
             setPower(powers.pwrLeft, powers.pwrRight);
-            control.pauseUntilTimeUs(currTime, 1000);
+            control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
         }
         stop(Braking.Hold); // Удерживание при торможении
     }
@@ -127,10 +127,10 @@ namespace chassis {
             } // Условие выхода: проверяем только движущееся колесо
             const errorRaw = advmotctrls.getErrorSyncMotors(eml, emr, vLeft, vRight);
             const error = Math.clamp(-1000, 1000, errorRaw);
-            const u = pidChassisSync.compute(dt == 0 ? 1 : dt, -error);
+            const u = pidChassisSync.compute(dt <= 0 ? 1 : dt, -error);
             const powers = advmotctrls.getPwrSyncMotors(u, vLeft, vRight);
             setPower(powers.pwrLeft, powers.pwrRight);
-            control.pauseUntilTimeUs(currTime, 1000);
+            control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
         }
         stop(Braking.Hold); // Удерживание при торможении
     }
