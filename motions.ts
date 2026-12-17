@@ -118,7 +118,7 @@ namespace motions {
             const emr = chassis.rightMotor.angle() - emrPrev; // Значение энкодера с правого мотора в текущий момент
             const errorRaw = advmotctrls.getErrorSyncMotors(eml, emr, speedLeft, speedRight);
             const error = Math.clamp(-1000, 1000, errorRaw);
-            const u = chassis.pidChassisSync.compute(dt == 0 ? 1 : dt, -error);
+            const u = chassis.pidChassisSync.compute(dt <= 0 ? 1 : dt, -error);
             const powers = advmotctrls.getPwrSyncMotors(u, speedLeft, speedRight);
             chassis.setPower(powers.pwrLeft, powers.pwrRight);
             if (debug) { // Отладка
@@ -127,7 +127,7 @@ namespace motions {
                 brick.printValue("refRightLS", refRightLS, 2);
                 brick.printValue("dt", dt, 12);
             }
-            control.pauseUntilTimeUs(currTime, 1000); // Ждём N мс выполнения итерации цикла
+            control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
         }
         music.playToneInBackground(277, 200); // Сигнал о завершении
         motions.actionAfterMotion(actionAfterMotion, v); // Действие после цикла управления
@@ -192,10 +192,10 @@ namespace motions {
 
         let preTurnIsDone = false; // Переменная - флажок о том, что предварительный поворот выполнен
         let lineIsFound = false; // Переменная - флажок о том, что чёрная линия найдена
-        let prevTime = control.millis(); // Переменная предыдущего времения для цикла регулирования
+        let prevTime = control.micros(); // Переменная предыдущего времения для цикла регулирования
         while (true) { // Поворачиваем изначально, чтобы повернуться от линии
-            const currTime = control.millis(); // Текущее время
-            const dt = currTime - prevTime; // Время выполнения итерации цикла
+            const currTime = control.micros(); // Текущее время
+            const dt = (currTime - prevTime) / 1000; // Время выполнения итерации цикла
             prevTime = currTime; // Обновляем переменную предыдущего времени на текущее время для следующей итерации
             const eml = chassis.leftMotor.angle() - emlPrev; // Значение энкодера с левого мотора в текущий момент
             const emr = chassis.rightMotor.angle() - emrPrev; // Значение энкодера с правого мотора в текущий момент
@@ -209,10 +209,10 @@ namespace motions {
             }
             const errorRaw = advmotctrls.getErrorSyncMotors(eml, emr, vLeft, vRight);
             const error = Math.clamp(-1000, 1000, errorRaw);
-            const u = chassis.pidChassisSync.compute(dt == 0 ? 1 : dt, -error);
+            const u = chassis.pidChassisSync.compute(dt <= 0 ? 1 : dt, -error);
             const powers = advmotctrls.getPwrSyncMotors(u, vLeft, vRight);
             chassis.setPower(powers.pwrLeft, powers.pwrRight);
-            control.pauseUntilTimeMs(currTime, 5); // Ожидание выполнения цикла
+            control.pauseUntilTimeUs(currTime, 5000); // Ожидание выполнения цикла в мкс
         }
         levelings.linePositioning(100, null, debug); // Позиционируемся на линии
     }
@@ -248,10 +248,10 @@ namespace motions {
 
         let preTurnIsDone = false; // Переменная - флажок о том, что предварительный поворот выполнен
         let lineIsFound = false; // Переменная - флажок о том, что чёрная линия найдена
-        let prevTime = control.millis(); // Переменная предыдущего времения для цикла регулирования
+        let prevTime = control.micros(); // Переменная предыдущего времения для цикла регулирования
         while (true) { // Поворачиваем изначально, чтобы повернуться от линии
-            const currTime = control.millis(); // Текущее время
-            const dt = currTime - prevTime; // Время выполнения итерации цикла
+            const currTime = control.micros(); // Текущее время
+            const dt = (currTime - prevTime) / 1000; // Время выполнения итерации цикла
             prevTime = currTime; // Обновляем переменную предыдущего времени на текущее время для следующей итерации
             const eml = chassis.leftMotor.angle() - emlPrev; // Значение энкодера с левого мотора в текущий момент
             const emr = chassis.rightMotor.angle() - emrPrev; // Значение энкодера с правого мотора в текущий момент
@@ -263,10 +263,10 @@ namespace motions {
             }
             const errorRaw = advmotctrls.getErrorSyncMotors(eml, emr, vLeft, vRight);
             const error = Math.clamp(-1000, 1000, errorRaw);
-            const u = chassis.pidChassisSync.compute(dt == 0 ? 1 : dt, -error);
+            const u = chassis.pidChassisSync.compute(dt <= 0 ? 1 : dt, -error);
             const powers = advmotctrls.getPwrSyncMotors(u, vLeft, vRight);
             chassis.setPower(powers.pwrLeft, powers.pwrRight);
-            control.pauseUntilTimeMs(currTime, 1); // Ожидание выполнения цикла
+            control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
         }
         levelings.linePositioning(100, null, debug); // Позиционируемся на линии
     }
