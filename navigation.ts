@@ -272,7 +272,7 @@ namespace navigation {
         return {
             a: node,
             direction: direction,
-            weight: 0,
+            weight: weight || 0,
             isBranch: true
         };
     }
@@ -307,12 +307,21 @@ namespace navigation {
                     console.log(`FATAL: Branch node index out of range (${path.a})`);
                     continue;
                 }
-                const normDir = (path.direction % 360 + 360) % 360; // Приводим угол к диапазону 0-359 градусов
-                if (nodeBranches[path.a].indexOf(normDir) < 0) { // Приводим угол к диапазону 0-359 градусов
+                const branchPair = directionMap[path.direction];
+                let normDir = 0;
+                if (branchPair) {
+                    normDir = branchPair[0]; // Если передали двустороннее направление (например DownUp), берём направление из узла в тупик
+                } else if (path.direction >= 0 && path.direction <= 360) {
+                    normDir = path.direction === 360 ? 0 : path.direction;
+                } else {
+                    console.log(`ERROR: Invalid branch direction ${path.direction} at node ${path.a}.`);
+                    continue;
+                }
+                if (nodeBranches[path.a].indexOf(normDir) < 0) {
                     nodeBranches[path.a].push(normDir);
                 }
                 // Записываем длину тупика прямо в матрицу весов на диагональ!
-                if (path.weight) {
+                if (path.weight > 0) {
                     weightMatrix[path.a][path.a] = path.weight;
                 }
                 continue; // В матрицу смежности не пишем, чтобы алгоритмы поиска пути не строили маршрут в тупик
