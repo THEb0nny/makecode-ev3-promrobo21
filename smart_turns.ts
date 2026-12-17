@@ -126,26 +126,29 @@ namespace chassis {
         const emlPrev = leftMotor.angle(); // Считываем значение с энкодера левого мотора и правого мотора перед стартом алгаритма
         const emrPrev = rightMotor.angle();
 
+        const timeOutUs = smartSpinTurnTimeOut * 1000; // Перевод таймаута в микросекунды
+        const deregTimeOutUs = smartTurnDeregTimeOut * 1000; // Перевод времени дорегулирования в микросекунды
+
         let isTurned = false; // Флажок о повороте
         let deregStartTime = 0; // Переменная для хранения времени старта таймера дорегулирования
-        let prevTime = control.millis(); // Переменная предыдущего времения для цикла регулирования
+        let prevTime = control.micros(); // Переменная предыдущего времения для цикла регулирования
         const startTime = prevTime; // Стартовое время алгоритма
         while (true) { // Цикл регулирования
-            const currTime = control.millis(); // Текущее время
-            const dt = currTime - prevTime; // Время выполнения итерации цикла
+            const currTime = control.micros(); // Текущее время
+            const dt = (currTime - prevTime) / 1000; // Время выполнения итерации цикла
             prevTime = currTime; // Обновляем переменную предыдущего времени на текущее время для следующей итерации
-            if (isTurned && currTime - deregStartTime >= smartTurnDeregTimeOut || currTime - startTime >= smartSpinTurnTimeOut) break; // Дорегулируемся
+            if (isTurned && currTime - deregStartTime >= deregTimeOutUs || currTime - startTime >= timeOutUs) break; // Дорегулируемся
             const lMotEnc = leftMotor.angle() - emlPrev; // Значение энкодера с левого мотора в текущий момент
             const rMotEnc = rightMotor.angle() - emrPrev; // Значение энкодера с правого мотора в текущий момент
             const errorL = calcMotRot - lMotEnc; // Ошибки регулирования левой стороны
             const errorR = calcMotRot * -1 - rMotEnc; // Ошибки регулирования правой стороны
             const error = errorL - errorR; // Расчитываем общую ошибку
             pidSmartTurns.setPoint(error); // Передаём ошибку регулятору
-            let u = pidSmartTurns.compute(dt == 0 ? 1 : dt, 0); // Вычисляем и записываем значение с регулятора
+            let u = pidSmartTurns.compute(dt <= 0 ? 1 : dt, 0); // Вычисляем и записываем значение с регулятора
             u = Math.constrain(u, -smartSpinTurnV, smartSpinTurnV); // Ограничение скорости
             if (!isTurned && Math.abs(error) <= smartTurnConditionErrDifference && Math.abs(u) <= smartTurnConditionRegDifference) { // Если почти повернулись до конца при маленькой ошибке и маленькой мощности регулятора
                 isTurned = true; // Повернулись до нужного градуса
-                deregStartTime = control.millis(); // Время старта таймер времени для дорегулирования
+                deregStartTime = control.micros(); // Время старта таймер времени для дорегулирования
                 music.playToneInBackground(587, 50); // Сигнал начале дорегулирования
             }
             setPower(u, -u); // Передаём управляющее воздействие как скорости на моторы
@@ -160,7 +163,7 @@ namespace chassis {
                 brick.showValue("u", u, 7);
                 brick.showValue("dt", dt, 12);
             }
-            control.pauseUntilTimeMs(currTime, 1); // Ожидание выполнения цикла
+            control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
         }
         music.playToneInBackground(622, 100); // Издаём сигнал завершения дорегулирования
         stop(Braking.Hold); // Остановка моторов с удержанием
@@ -204,25 +207,28 @@ namespace chassis {
         pidSmartTurns.setControlSaturation(-100, 100); // Устанавливаем интервал ПИД регулятора
         pidSmartTurns.reset(); // Сбросить ПИД регулятора
 
+        const timeOutUs = smartPivotTurnTimeOut * 1000; // Перевод таймаута в микросекунды
+        const deregTimeOutUs = smartTurnDeregTimeOut * 1000; // Перевод времени дорегулирования в микросекунды
+
         let em = 0; // Переменная для хранения значения с энкодера
         let isTurned = false; // Флажок о повороте
         let deregStartTime = 0; // Переменная для хранения времени старта таймера дорегулирования 
-        let prevTime = control.millis(); // Переменная предыдущего времения для цикла регулирования
+        let prevTime = control.micros(); // Переменная предыдущего времения для цикла регулирования
         const startTime = prevTime; // Стартовое время алгоритма
         while (true) { // Цикл регулирования
-            const currTime = control.millis(); // Текущее время
-            const dt = currTime - prevTime; // Время выполнения итерации цикла
+            const currTime = control.micros(); // Текущее время
+            const dt = (currTime - prevTime) / 1000; // Время выполнения итерации цикла
             prevTime = currTime; // Обновляем переменную предыдущего времени на текущее время для следующей итерации
             if (wheelPivot == WheelPivot.LeftWheel) em = rightMotor.angle() - emPrev; // Значение левого энкодера мотора в текущий момент
             else if (wheelPivot == WheelPivot.RightWheel) em = leftMotor.angle() - emPrev; // Значение правого энкодера мотора в текущий момент
             const error = calcMotRot - em; // Ошибка регулирования
-            if (isTurned && currTime - deregStartTime >= smartTurnDeregTimeOut || currTime - startTime >= smartPivotTurnTimeOut) break; // Дорегулируемся
+            if (isTurned && currTime - deregStartTime >= deregTimeOutUs || currTime - startTime >= timeOutUs) break; // Дорегулируемся
             pidSmartTurns.setPoint(error); // Передаём ошибку регулятору
-            let u = pidSmartTurns.compute(dt == 0 ? 1 : dt, 0); // Записываем в переменную управляющее воздействие регулятора
+            let u = pidSmartTurns.compute(dt <= 0 ? 1 : dt, 0); // Записываем в переменную управляющее воздействие регулятора
             u = Math.constrain(u, -smartPivotTurnV, smartPivotTurnV); // Ограничить скорость по входному параметру
             if (!isTurned && Math.abs(error) <= smartTurnConditionErrDifference && Math.abs(u) <= smartTurnConditionRegDifference) { // Если почти повернулись до конца
                 isTurned = true; // Повернулись до нужного градуса
-                deregStartTime = control.millis(); // Время старта таймер времени для дорегулирования
+                deregStartTime = control.micros(); // Время старта таймер времени для дорегулирования
                 music.playToneInBackground(587, 50); // Сигнал начале дорегулирования
             }
             if (wheelPivot == WheelPivot.LeftWheel) rightMotor.run(u); // Передаём правому мотору управляющее воздействие
@@ -235,7 +241,7 @@ namespace chassis {
                 brick.showValue("u", u, 4);
                 brick.showValue("dt", dt, 12);
             }
-            control.pauseUntilTimeMs(currTime, 1); // Ожидание выполнения цикла
+            control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
         }
         music.playToneInBackground(622, 100); // Издаём сигнал завершения дорегулирования
         stop(Braking.Hold); // Остановить моторы
