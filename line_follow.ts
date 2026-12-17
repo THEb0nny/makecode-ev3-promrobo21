@@ -389,7 +389,7 @@ namespace motions {
             const u = chassis.pidChassisSync.compute(dt <= 0 ? 1 : dt, -error); // Find out and record the control action of the regulator
             const powers = advmotctrls.getPwrSyncMotors(u, speedLeft, speedRight); // Find out the power of motors for regulation
             chassis.setPower(powers.pwrLeft, powers.pwrRight); // Set power/speed motors
-            control.pauseUntilTimeUs(currTime, 1000); // Wait until the control cycle reaches the set amount of time passed
+            control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
         }
         music.playToneInBackground(587, 50); // Издаём сигнал завершения поиска
     }
@@ -419,7 +419,7 @@ namespace motions {
             const u = pidLineFollow.compute(dt <= 0 ? 1 : dt, -error);
             chassis.regulatorSteering(u, v);
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
-            control.pauseUntilTimeUs(currTime, delayDt);
+            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла в мкс
         }
         motions.actionAfterMotion(actionAfterMotion, v);
     }
@@ -476,7 +476,7 @@ namespace motions {
             chassis.regulatorSteering(u, lineFollowCrossIntersection2SensorV); // Команда моторам
             // console.log(`refLS: ${refLeftLS} ${refRightLS}, error: ${error}, u: ${u}`);
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
-            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла
+            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла в мкс
         }
         music.playToneInBackground(262, 250); // Издаём сигнал завершения
         motions.actionAfterLineMotion({ actionAfterMotion, lineFollowMode: LineFollowMode.TwoSensors, v: lineFollowCrossIntersection2SensorV }); // Действие после алгоритма движения
@@ -583,7 +583,7 @@ namespace motions {
             const currentSpeed = isLineFound ? lineFollowLeftIntersectionV : searchSpeed;
             chassis.regulatorSteering(u, currentSpeed); // Команда моторам
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
-            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла
+            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла в мкс
         }
         music.playToneInBackground(262, 250); // Издаём сигнал завершения
         motions.actionAfterLineMotion({ actionAfterMotion, lineFollowMode: LineFollowMode.RightSensor, v: lineFollowLeftIntersectionV }); // Действие после алгоритма движения
@@ -659,7 +659,7 @@ namespace motions {
             const currentSpeed = isLineFound ? lineFollowRightIntersectionV : searchSpeed;
             chassis.regulatorSteering(u, currentSpeed); // Команда моторам
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
-            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла
+            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла в мкс
         }
         music.playToneInBackground(262, 250); // Издаём сигнал завершения
         motions.actionAfterLineMotion({ actionAfterMotion, lineFollowMode: LineFollowMode.LeftSensor, v: lineFollowRightIntersectionV }); // Действие после алгоритма движения
@@ -719,7 +719,7 @@ namespace motions {
             const u = pidLineFollow.compute(dt <= 0 ? 1 : dt, -error); // Управляющее воздействие
             chassis.regulatorSteering(u, lineFollowToDistance2SensorV); // Команда моторам
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
-            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла
+            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла в мкс
         }
         music.playToneInBackground(262, 250); // Издаём сигнал завершения
         motions.actionAfterLineMotion({ actionAfterMotion, lineFollowMode: LineFollowMode.TwoSensors, v: lineFollowToDistance2SensorV }); // Действие после алгоритма движения
@@ -813,7 +813,7 @@ namespace motions {
             const u = pidLineFollow.compute(dt <= 0 ? 1 : dt, -error); // Управляющее воздействие
             chassis.regulatorSteering(u, lineFollowToDistanceLeftSensorV); // Команда моторам
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
-            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла
+            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла в мкс
         }
         music.playToneInBackground(262, 250); // Издаём сигнал завершения
         motions.actionAfterLineMotion({ actionAfterMotion, lineFollowMode: LineFollowMode.LeftSensor, v: lineFollowToDistanceLeftSensorV }); // Действие после алгоритма движения
@@ -877,7 +877,7 @@ namespace motions {
             const u = pidLineFollow.compute(dt <= 0 ? 1 : dt, -error); // Управляющее воздействие
             chassis.regulatorSteering(u, lineFollowToDistanceRightSensorV); // Команда моторам
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
-            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла
+            control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла в мкс
         }
         music.playToneInBackground(262, 250); // Издаём сигнал завершения
         motions.actionAfterLineMotion({ actionAfterMotion, lineFollowMode: LineFollowMode.RightSensor, v: lineFollowToDistanceRightSensorV} ); // Действие после алгоритма движения

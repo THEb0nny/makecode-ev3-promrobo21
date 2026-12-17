@@ -330,7 +330,7 @@ namespace chassis {
             const u = pidChassisSync.compute(dt <= 0 ? 1 : dt, -error); // Find out and record the control action of the regulator
             const powers = advmotctrls.getPwrSyncMotors(u, out.pwr, out.pwr);
             setPower(powers.pwrLeft, powers.pwrRight);
-            control.pauseUntilTimeUs(currTime, 1000);
+            control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
         }
         stop(Braking.Hold);
     }
