@@ -316,10 +316,10 @@ namespace chassis {
         const emlPrev = leftMotor.angle(); // Перед запуском мы считываем значение с энкодера на левом и правом двигателе
         const emrPrev = rightMotor.angle();
 
-        let prevTime = control.millis(); // Переменная времени за предыдущую итерацию цикла
+        let prevTime = control.micros(); // Переменная времени за предыдущую итерацию цикла
         while (true) {
-            const currTime = control.millis(); // Текущее время
-            const dt = currTime - prevTime; // Время за которое выполнился цикл
+            const currTime = control.micros(); // Текущее время
+            const dt = (currTime - prevTime) / 1000; // Время за которое выполнился цикл
             prevTime = currTime; // Новое время в переменную предыдущего времени
             const eml = leftMotor.angle() - emlPrev; // Значения с энкодеров моторов
             const emr = rightMotor.angle() - emrPrev;
@@ -327,10 +327,10 @@ namespace chassis {
             if (out.isDone) break; // Проверка условия окончания
             const errorRaw = advmotctrls.getErrorSyncMotors(eml, emr, out.pwr, out.pwr);
             const error = Math.clamp(-1000, 1000, errorRaw);
-            const u = pidChassisSync.compute(dt == 0 ? 1 : dt, -error); // Find out and record the control action of the regulator
+            const u = pidChassisSync.compute(dt <= 0 ? 1 : dt, -error); // Find out and record the control action of the regulator
             const powers = advmotctrls.getPwrSyncMotors(u, out.pwr, out.pwr);
             setPower(powers.pwrLeft, powers.pwrRight);
-            control.pauseUntilTimeMs(currTime, 1);
+            control.pauseUntilTimeUs(currTime, 1000);
         }
         stop(Braking.Hold);
     }
