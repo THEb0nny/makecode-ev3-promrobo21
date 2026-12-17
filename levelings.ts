@@ -23,7 +23,7 @@ namespace levelings {
 
     let distanceBetweenLineSensors = 0; // Переменная для хранения расстояния между датчиками линии
 
-    let lineAlignmentOrPositioningLoopDt = 10; // Переменная для хренения времени в мс для итерирования цикла
+    let lineAlignmentOrPositioningLoopDt = 10000; // Переменная для хренения времени в мкс для итерирования цикла
 
     const pidLeftSideLineAlignment = new automation.PIDController(); // PID регулятор для выравнивании на линии левой стороны
     const pidRightSideLineAlignment = new automation.PIDController(); // PID регулятор для выравнивании на линии правой стороны
@@ -41,7 +41,7 @@ namespace levelings {
     //% weight="69"
     //% group="Свойства"
     export function setLineAlignmentOrPositioningLoopDt(dt: number) {
-        lineAlignmentOrPositioningLoopDt = dt;
+        lineAlignmentOrPositioningLoopDt = dt * 1000;
     }
 
     /**
@@ -104,10 +104,10 @@ namespace levelings {
         const regulatorMultiplier = (lineLocation == VerticalLineLocation.Front ? -1 : 1); // MovementOnLine.Front - линия спереди, а MovementOnLine.Backword - назад
         
         let isOnLine = false; // Переменная флажок, что робот на линии датчиками для включения даймера дорегулирования
-        let prevTime = control.millis(); // Переменная времени за предыдущую итерацию цикла
+        let prevTime = control.micros(); // Переменная времени за предыдущую итерацию цикла
         while (control.timer7.millis() < timeOut) { // Цикл работает пока время не вышло
-            let currTime = control.millis(); // Текущее время
-            let dt = currTime - prevTime; // Время за которое выполнился цикл
+            let currTime = control.micros(); // Текущее время
+            let dt = (currTime - prevTime) / 1000; // Время за которое выполнился цикл
             prevTime = currTime; // Новое время в переменную предыдущего времени
             if (isOnLine && control.timer8.millis() >= regulatorTime) break; // Условие выхода из цикла при дорегулировании
             let refLeftLS = sensors.getNormalizedReflectionValue(LineSensor.Left); // Нормализованное значение с левого датчика линии
@@ -120,8 +120,8 @@ namespace levelings {
             }
             // pidLeftSideLineAlignment.setPoint(errorL); // Передаём ошибки регуляторам
             // pidRightSideLineAlignment.setPoint(errorR);
-            let uL = pidLeftSideLineAlignment.compute(dt == 0 ? 1 : dt, -errorL) * regulatorMultiplier; // Регулятор левой стороны
-            let uR = pidRightSideLineAlignment.compute(dt == 0 ? 1 : dt, -errorR) * regulatorMultiplier; // Регулятор правой стороны
+            let uL = pidLeftSideLineAlignment.compute(dt <= 0 ? 1 : dt, -errorL) * regulatorMultiplier; // Регулятор левой стороны
+            let uR = pidRightSideLineAlignment.compute(dt <= 0 ? 1 : dt, -errorR) * regulatorMultiplier; // Регулятор правой стороны
             uL = Math.constrain(uL, -lineAlignmentMaxV, lineAlignmentMaxV); // Ограничиваем скорость левой стороны
             uR = Math.constrain(uR, -lineAlignmentMaxV, lineAlignmentMaxV); // Ограничиваем скорость правой стороны
             chassis.setPower(uL, uR); // Передаём управляющее воздействие на моторы
@@ -135,7 +135,7 @@ namespace levelings {
                 brick.showValue("uR", uR, 6);
                 brick.showValue("dt", dt, 12);
             }
-            control.pauseUntilTimeMs(currTime, lineAlignmentOrPositioningLoopDt); // Ждём N мс выполнения итерации цикла
+            control.pauseUntilTimeUs(currTime, lineAlignmentOrPositioningLoopDt); // Ждём N мкс выполнения итерации цикла
         }
         music.playToneInBackground(Note.E, 250); // Сигнал о завершении
         chassis.stop(Braking.Hold);
@@ -175,10 +175,10 @@ namespace levelings {
         control.timer7.reset(); // Сброс таймера
         const timeOut = (regTime > linePositioningTimeOut ? regTime : linePositioningTimeOut); // Максимальное время регулирования для защиты
         let isOnLine = false; // Переменная флажок для включения даймера дорегулирования
-        let prevTime = control.millis(); // Переменная времени за предыдущую итерацию цикла
+        let prevTime = control.micros(); // Переменная времени за предыдущую итерацию цикла
         while (control.timer7.millis() < linePositioningTimeOut) { // Пока время не вышло
-            let currTime = control.millis(); // Текущее время
-            const dt = currTime - prevTime; // Время за которое выполнился цикл
+            let currTime = control.micros(); // Текущее время
+            const dt = (currTime - prevTime) / 1000; // Время за которое выполнился цикл
             prevTime = currTime; // Новое время в переменную предыдущего времени
             if (isOnLine && control.timer8.millis() >= regTime) break; // Условие выхода из цикла при дорегулировании
             const refLeftLS = sensors.getNormalizedReflectionValue(LineSensor.Left); // Нормализованное значение с левого датчика линии
@@ -190,7 +190,7 @@ namespace levelings {
                 music.playToneInBackground(294, 100); // Сигнал о том, что пороговое значение ошибки достигнуто
             }
             // pidLinePositioning.setPoint(error); // Устанавливаем ошибку в регулятор
-            let u = pidLinePositioning.compute(dt == 0 ? 1 : dt, -error); // Вычисляем и записываем значение с регулятора
+            let u = pidLinePositioning.compute(dt <= 0 ? 1 : dt, -error); // Вычисляем и записываем значение с регулятора
             u = Math.constrain(u, -linePositioningMaxV, linePositioningMaxV); // Ограничиваем скорость
             chassis.setPower(u, -u); // Передаём управляющее воздействие на моторы
             if (debug) { // Отладка
@@ -201,7 +201,7 @@ namespace levelings {
                 brick.showValue("u", u, 4);
                 brick.showValue("dt", dt, 12);
             }
-            control.pauseUntilTimeMs(currTime, lineAlignmentOrPositioningLoopDt); // Ждём N мс выполнения итерации цикла
+            control.pauseUntilTimeUs(currTime, lineAlignmentOrPositioningLoopDt); // Ждём N мкс выполнения итерации цикла
         }
         music.playToneInBackground(Note.E, 250); // Сигнал о завершении
         chassis.stop(Braking.Hold);
@@ -239,11 +239,11 @@ namespace levelings {
         let encLeftMot1 = 0, encLeftMot2 = 0, encRightMot1 = 0, encRightMot2 = 0; // Инициализируем переменную хранения значения с энкодеров моторов
         let a = 0, b = distanceBetweenLineSensors, c = 0;
         chassis.regulatorSteering(0, speed); // Команда двигаться вперёд
-        let prevTime = control.millis(); // Переменная времени за предыдущую итерацию цикла
+        let prevTime = control.micros(); // Переменная времени за предыдущую итерацию цикла
         // Первая часть - датчик, который замечает линию первым
         while (true) { // В цикле ждём, чтобы один из датчиков заметил линию
-            const currTime = control.millis(); // Текущее время
-            const dt = currTime - prevTime; // Время за которое выполнился цикл
+            const currTime = control.micros(); // Текущее время
+            const dt = (currTime - prevTime) / 1000; // Время за которое выполнился цикл
             prevTime = currTime; // Новое время в переменную предыдущего времени
             const refLeftLS = sensors.getNormalizedReflectionValue(LineSensor.Left); // Нормализованное значение с левого датчика линии
             const refRightLS = sensors.getNormalizedReflectionValue(LineSensor.Right); // Нормализованное значение с правого датчика линии
@@ -258,13 +258,13 @@ namespace levelings {
                 music.playToneInBackground(Note.D, 50); // Сигнал для понимация завершения
                 break;
             }
-            control.pauseUntilTimeMs(currTime, lineAlignmentOrPositioningLoopDt); // Ждём N мс выполнения итерации цикла
+            control.pauseUntilTimeUs(currTime, lineAlignmentOrPositioningLoopDt); // Ждём N мкс выполнения итерации цикла
         }
         music.playToneInBackground(Note.E, 100); // Сигнал для понимация, что вышли из первого цикла
-        prevTime = control.millis(); // Переменная предыдущего времения для цикла регулирования
+        prevTime = control.micros(); // Переменная предыдущего времения для цикла регулирования
         while (true) { // Ждём, чтобы датчик с другой стороны нашёл линию
-            const currTime = control.millis(); // Текущее время
-            const dt = currTime - prevTime; // Время за которое выполнился цикл
+            const currTime = control.micros(); // Текущее время
+            const dt = (currTime - prevTime) / 1000; // Время за которое выполнился цикл
             prevTime = currTime; // Новое время в переменную предыдущего времени
             const refLeftLS = sensors.getNormalizedReflectionValue(LineSensor.Left); // Нормализованное значение с левого датчика линии
             const refRightLS = sensors.getNormalizedReflectionValue(LineSensor.Right); // Нормализованное значение с правого датчика линии
@@ -281,7 +281,7 @@ namespace levelings {
                     break;
                 }
             }
-            control.pauseUntilTimeMs(currTime, lineAlignmentOrPositioningLoopDt); // Ждём N мс выполнения итерации цикла
+            control.pauseUntilTimeUs(currTime, lineAlignmentOrPositioningLoopDt); // Ждём N мкс выполнения итерации цикла
         }
         music.playToneInBackground(Note.E, 100); // Сигнал для понимация, что вышли из второго цикла
         if (debug) {
