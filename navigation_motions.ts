@@ -186,11 +186,12 @@ namespace navigation {
                 directionSpinTurn(newDirection, lineFollowByPathTurnV, debug);
             }
 
-            if (debug) {
-                console.log(`path[${i}]: ${path[i]} -> ${path[i + 1]}, currDir: ${currentDirection}, newDir: ${newDirection}, afterMotion: ${afterMotion}`);
-            }
-
             const nodeType = getApproachNodeType(path[i], path[i + 1]); // Тип узла
+
+            if (debug) {
+                const nodeTypeStr = nodeType == NodeType.Left ? "Left" : (nodeType == NodeType.Right ? "Right" : "Cross");
+                console.log(`path[${i}]: ${path[i]} -> ${path[i + 1]}, currDir: ${currentDirection}, newDir: ${newDirection}, nodeType: ${nodeTypeStr}, afterMotion: ${afterMotion}`);
+            }
             
             // Выполнение движения по линии
             if ((i == 0 || directionChanged) && lineFollowByPathAccelStartDist > 0) { // Если это старт пути или мы только что повернули

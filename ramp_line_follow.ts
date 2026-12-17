@@ -122,8 +122,9 @@ namespace motions {
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
             control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла в мкс
         }
-        music.playToneInBackground(262, 250); // Издаём сигнал завершения
-        actionAfterMotion(braking, rampLineFollowToDistance2SensorFinishV); // Действие после алгоритма движения
+        if (braking != MotionBraking.Continue) music.playToneInBackground(262, 250); // Издаём сигнал завершения
+        const endV = decelDist > 0 ? rampLineFollowToDistance2SensorFinishV : rampLineFollowToDistance2SensorMaxV;
+        actionAfterMotion(braking, endV); // Действие после алгоритма движения
     }
 
     /**
