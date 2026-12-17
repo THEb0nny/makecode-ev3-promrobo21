@@ -14,6 +14,7 @@ namespace navigation {
     let lineFollowByPathKiSide = 0;
     let lineFollowByPathKdSide = 0;
     let lineFollowByPathKfSide = 0;
+    let lineFollowByPathSearchKpSide = 1;
 
 
     /**
@@ -109,6 +110,7 @@ namespace navigation {
         if (params.KiSide >= 0) lineFollowByPathKiSide = params.KiSide;
         if (params.KdSide >= 0) lineFollowByPathKdSide = params.KdSide;
         if (params.KfSide >= 0) lineFollowByPathKfSide = params.KfSide;
+        if (params.SearchKpSide >= 0) lineFollowByPathSearchKpSide = Math.abs(params.SearchKpSide);
     }
 
     /**
@@ -202,12 +204,12 @@ namespace navigation {
             if (nodeType == NodeType.Left) {
                 motions.lineFollowToSideIntersection(SideIntersection.LeftInside, afterMotion, {
                     v: lineFollowByPathMoveMaxV,
-                    Kp: lineFollowByPathKpSide, Ki: lineFollowByPathKiSide, Kd: lineFollowByPathKdSide, Kf: lineFollowByPathKfSide
+                    Kp: lineFollowByPathKpSide, Ki: lineFollowByPathKiSide, Kd: lineFollowByPathKdSide, Kf: lineFollowByPathKfSide, SearchKp: lineFollowByPathSearchKpSide
                 });
             } else if (nodeType == NodeType.Right) {
                 motions.lineFollowToSideIntersection(SideIntersection.RightInside, afterMotion, {
                     v: lineFollowByPathMoveMaxV,
-                    Kp: lineFollowByPathKpSide, Ki: lineFollowByPathKiSide, Kd: lineFollowByPathKdSide, Kf: lineFollowByPathKfSide
+                    Kp: lineFollowByPathKpSide, Ki: lineFollowByPathKiSide, Kd: lineFollowByPathKdSide, Kf: lineFollowByPathKfSide, SearchKp: lineFollowByPathSearchKpSide
                 });
             } else {
                 motions.lineFollowToCrossIntersection(afterMotion, {

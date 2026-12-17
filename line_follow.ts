@@ -501,7 +501,7 @@ namespace motions {
     //% weight="89"
     //% subcategory="По линии"
     //% group="Движение по линии до перекрёстка"
-    export function lineFollowToSideIntersection(sideIntersection: SideIntersection, actionAfterMotion: AfterLineMotion, params?: params.LineFollow, debug: boolean = false) {
+    export function lineFollowToSideIntersection(sideIntersection: SideIntersection, actionAfterMotion: AfterLineMotion, params?: params.LineFollow1S, debug: boolean = false) {
         if (sideIntersection == SideIntersection.LeftInside) {
             lineFollowToLeftIntersection(LineLocation.Inside, actionAfterMotion, params, debug);
         } else if (sideIntersection == SideIntersection.LeftOutside) {
@@ -783,21 +783,25 @@ namespace motions {
             if (params.SearchKp >= 0) lineFollowToDistanceLeftSensorSearchKp = Math.abs(params.SearchKp);
         }
 
-        pidLineFollow.setGains(lineFollowToDistanceLeftSensorKp, lineFollowToDistanceLeftSensorKi, lineFollowToDistanceLeftSensorKd); // Установка коэффицентов ПИД регулятора
+        pidLineFollow.setGains(lineFollowToDistanceLeftSensorSearchKp, 0, 0); // Установка коэффицентов ПИД регулятора
         pidLineFollow.setDerivativeFilter(lineFollowToDistanceLeftSensorKf); // Установить фильтр дифференциального регулятора
         pidLineFollow.setControlSaturation(-200, 200); // Установка интервала ПИД регулятора
         pidLineFollow.setPoint(0); // Установить нулевую уставку регулятору
         pidLineFollow.reset(); // Сброс ПИД регулятора
 
+        const searchSpeed = Math.min(lineFollowToDistanceLeftSensorV, 30);
+        const lineSearchTimeoutUs = 1000000; // Максимальное время на выравнивание в мкс
+
+        let isLineFound = false;
+        let onLineCount = 0;
+
         const calcMotRot = Math.distanceToTicks(dist); // Дистанция в мм, которую нужно проехать по линии
         const emlPrev = chassis.leftMotor.angle(); // Значения с энкодеров моторов до запуска
         const emrPrev = chassis.rightMotor.angle();
 
-        // Подруливаем плавно к линии
-        steeringUntilFindLine(LineSensor.Left, getSteeringAtSearchLineForLineFollowOneSensor() * (lineLocation == LineLocation.Inside ? 1 : -1), lineFollowToDistanceLeftSensorV);
-
         const delayDt = getLineFollowLoopDt() * 1000; // Переменная регулирования цикла в мкс
-        let prevTime = control.micros(); // Переменная времени за предыдущую итерацию цикла
+        const startTime = control.micros(); // Засекаем время старта
+        let prevTime = startTime; // Переменная времени за предыдущую итерацию цикла
         while (true) { // Пока моторы не достигнули градусов вращения
             const currTime = control.micros(); // Текущее время
             const dt = (currTime - prevTime) / 1000; // Время за которое выполнился цикл
@@ -810,8 +814,22 @@ namespace motions {
             let error = 0; // Переменная для хранения ошибки регулирования
             if (lineLocation == LineLocation.Inside) error = refLeftLS - getLineFollowSetPoint(); // Ошибка регулирования
             else if (lineLocation == LineLocation.Outside) error = getLineFollowSetPoint() - refLeftLS; // Ошибка регулирования
+            if (!isLineFound) { // Ждём, пока ПИД сам плавно заведёт робота на границу и стабилизирует его
+                const isTimeOut = (currTime - startTime) >= lineSearchTimeoutUs;
+
+                if (Math.abs(error) < 20) onLineCount++;
+                else onLineCount = 0;
+
+                // Переключаемся, если поймали границу 5 раз подряд ИЛИ вышло время
+                if (onLineCount >= 5 || isTimeOut) { // Переключаемся на мягкие рабочие коэффициенты и полную скорость
+                    isLineFound = true;
+                    pidLineFollow.setGains(lineFollowToDistanceLeftSensorKp, lineFollowToDistanceLeftSensorKi, lineFollowToDistanceLeftSensorKd);
+                    pidLineFollow.reset();
+                }
+            }
             const u = pidLineFollow.compute(dt <= 0 ? 1 : dt, -error); // Управляющее воздействие
-            chassis.regulatorSteering(u, lineFollowToDistanceLeftSensorV); // Команда моторам
+            const currentSpeed = isLineFound ? lineFollowToDistanceLeftSensorV : searchSpeed;
+            chassis.regulatorSteering(u, currentSpeed); // Команда моторам
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
             control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла в мкс
         }
@@ -847,21 +865,25 @@ namespace motions {
             if (params.SearchKp >= 0) lineFollowToDistanceRightSensorSearchKp = Math.abs(params.SearchKp);
         }
 
-        pidLineFollow.setGains(lineFollowToDistanceRightSensorKp, lineFollowToDistanceRightSensorKi, lineFollowToDistanceRightSensorKd); // Установка коэффицентов ПИД регулятора
+        pidLineFollow.setGains(lineFollowToDistanceRightSensorSearchKp, 0, 0); // Установка коэффицентов ПИД регулятора
         pidLineFollow.setDerivativeFilter(lineFollowToDistanceRightSensorKf); // Установить фильтр дифференциального регулятора
         pidLineFollow.setControlSaturation(-200, 200); // Установка интервала ПИД регулятора
         pidLineFollow.setPoint(0); // Установить нулевую уставку регулятору
         pidLineFollow.reset(); // Сброс ПИД регулятора
 
+        const searchSpeed = Math.min(lineFollowToDistanceRightSensorV, 30);
+        const lineSearchTimeoutUs = 1000000; // Максимальное время на выравнивание в мкс
+
+        let isLineFound = false;
+        let onLineCount = 0;
+
         const calcMotRot = Math.distanceToTicks(dist); // Дистанция в мм, которую нужно проехать по линии
         const emlPrev = chassis.leftMotor.angle(); // Значения с энкодеров моторов до запуска
         const emrPrev = chassis.rightMotor.angle();
 
-        // Подруливаем плавно к линии
-        steeringUntilFindLine(LineSensor.Right, getSteeringAtSearchLineForLineFollowOneSensor() * (lineLocation == LineLocation.Inside ? -1 : 1), lineFollowToDistanceRightSensorV);
-
         const delayDt = getLineFollowLoopDt() * 1000; // Переменная регулирования цикла в мкс
-        let prevTime = control.micros(); // Переменная предыдущего времения для цикла регулирования
+        const startTime = control.micros(); // Засекаем время старта
+        let prevTime = startTime; // Переменная времени за предыдущую итерацию цикла
         while (true) { // Пока моторы не достигнули градусов вращения
             const currTime = control.micros(); // Текущее время
             const dt = (currTime - prevTime) / 1000; // Время за которое выполнился цикл
@@ -874,8 +896,22 @@ namespace motions {
             let error = 0; // Переменная для хранения ошибки регулирования
             if (lineLocation == LineLocation.Inside) error = getLineFollowSetPoint() - refRightLS; // Ошибка регулирования
             else if (lineLocation == LineLocation.Outside) error = refRightLS - getLineFollowSetPoint(); // Ошибка регулирования
+            if (!isLineFound) { // Ждём, пока ПИД сам плавно заведёт робота на границу и стабилизирует его
+                const isTimeOut = (currTime - startTime) >= lineSearchTimeoutUs;
+
+                if (Math.abs(error) < 20) onLineCount++;
+                else onLineCount = 0;
+
+                // Переключаемся, если поймали границу 5 раз подряд ИЛИ вышло время
+                if (onLineCount >= 5 || isTimeOut) { // Переключаемся на мягкие рабочие коэффициенты и полную скорость
+                    isLineFound = true;
+                    pidLineFollow.setGains(lineFollowToDistanceRightSensorKp, lineFollowToDistanceRightSensorKi, lineFollowToDistanceRightSensorKd);
+                    pidLineFollow.reset();
+                }
+            }
             const u = pidLineFollow.compute(dt <= 0 ? 1 : dt, -error); // Управляющее воздействие
-            chassis.regulatorSteering(u, lineFollowToDistanceRightSensorV); // Команда моторам
+            const currentSpeed = isLineFound ? lineFollowToDistanceRightSensorV : searchSpeed;
+            chassis.regulatorSteering(u, currentSpeed); // Команда моторам
             if (debug) printDubugLineFollow(refLeftLS, refRightLS, error, u, dt);
             control.pauseUntilTimeUs(currTime, delayDt); // Ожидание выполнения цикла в мкс
         }

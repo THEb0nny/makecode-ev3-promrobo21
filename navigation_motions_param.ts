@@ -13,6 +13,7 @@ namespace params {
         KiSide?: number,
         KdSide?: number,
         KfSide?: number,
+        SearchKpSide?: number,
     }
 
     /**

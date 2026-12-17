@@ -124,7 +124,7 @@ const enum SideIntersection {
     //% block="right inside"
     //% block.loc.ru="справа изнутри"
     RightInside,
-    //% block="left inside"
+    //% block="left outside"
     //% block.loc.ru="слева снаружи"
     LeftOutside,
     //% block="right outside"
