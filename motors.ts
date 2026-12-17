@@ -50,25 +50,27 @@ namespace motors {
 
         if (debug) console.log(`Start motors.setPosition(${position})`);
         
+        const timeOutUs = regMotorTimeOut * 1000; // Перевод таймаута в микросекунды
+
         let prevDebugPrintTime = 0;
-        let prevTime = control.millis(); // Переменная времени за предыдущую итерацию цикла
-        const startTime = control.millis(); // Переменная хранения времени старта алгоритма
+        let prevTime = control.micros(); // Переменная времени за предыдущую итерацию цикла
+        const startTime = prevTime; // Переменная хранения времени старта алгоритма
         while (true) {
-            const currTime = control.millis(); // Текущее время
-            const dt = currTime - prevTime; // Время за которое выполнился цикл
+            const currTime = control.micros(); // Текущее время
+            const dt = (currTime - prevTime) / 1000; // Время за которое выполнился цикл
             prevTime = currTime; // Новое время в переменную предыдущего времени
-            if (regMotorTimeOut > 0 && currTime - startTime >= regMotorTimeOut) break; // Таймаут
+            if (timeOutUs > 0 && currTime - startTime >= timeOutUs) break; // Таймаут
             const currentAngle = motor.angle();
             const error = position - currentAngle; // Расчитываем ошибку положения
             if (Math.abs(error) <= errorThreshold && Math.abs(motor.speed()) <= vMinThreshold) break; // Угол был достигнут
-            let u = pidRegMotor.compute(dt == 0 ? 1 : dt, currentAngle); // Управляющее воздействие
+            let u = pidRegMotor.compute(dt <= 0 ? 1 : dt, currentAngle); // Управляющее воздействие
             u = Math.constrain(u, -regMotorMaxV, regMotorMaxV); // Ограничиваем
             motor.run(u); // Установить мотору управляющее воздействие
-            if (debug && currTime - prevDebugPrintTime >= 10) {
+            if (debug && currTime - prevDebugPrintTime >= 10000) {
                 console.log(`currAngle: ${currentAngle}, error: ${error}, u: ${u}`);
-                prevDebugPrintTime = control.millis();
+                prevDebugPrintTime = control.micros();
             }
-            control.pauseUntilTimeMs(currTime, 5); // Ожидание выполнения цикла за нужную частоту
+            control.pauseUntilTimeUs(currTime, 5000); // Ожидание выполнения цикла в мкс
         }
         motor.setBrake(braking == Braking.Hold); // Установка удерживания мотором позиции
         motor.stop(); // Останавливаем
