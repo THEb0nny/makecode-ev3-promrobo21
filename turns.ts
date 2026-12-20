@@ -135,6 +135,12 @@ namespace chassis {
         stop(Braking.Hold); // Удерживание при торможении
     }
 
+    const pidGyroTurn = new automation.PIDController(); // PID для управления скоростью поворота по гироскопу
+    const gyroTurnKp = 1.5;
+    const gyroTurnKi = 0;
+    const gyroTurnKd = 0;
+    const gyroTurnKf = 0;
+
     function gyroSpinTurn(deg: number, maxV: number, timeOut?: number) {
         if (deg == 0 || maxV == 0) {
             stop(Braking.Hold);
@@ -143,11 +149,19 @@ namespace chassis {
         if (maxV < 0) console.log(`Warning: maxV is negative (${maxV}). Using absolute value.`);
 
         maxV = Math.clamp(0, 100, Math.abs(maxV) >> 0); // Берём модуль скорости, ограничиваем от 0 до 100 и отсекаем дробную часть
+        if (maxV == 0) {
+            stop(Braking.Hold);
+            return;
+        }
 
-        const calcMotRot = Math.round(Math.turnToTicks(Math.abs(deg))); // Расчёт угла поворота моторов для поворота
+        const absDeg = Math.abs(deg);
+        const dirSign = Math.sign(deg);
 
-        const vLeftMax = deg < 0 ? -maxV : maxV;
-        const vRightMax = deg > 0 ? -maxV : maxV;
+        pidGyroTurn.setGains(gyroTurnKp, gyroTurnKi, gyroTurnKd); // Установка коэффициентов ПИД регулятора по гироскопу
+        pidGyroTurn.setDerivativeFilter(gyroTurnKf); // Установить фильтр дифференциального регулятора
+        pidGyroTurn.setControlSaturation(-maxV, maxV); // Ограничение управляющего воздействия по maxV
+        pidGyroTurn.setPoint(absDeg); // Целевой угол поворота по модулю
+        pidGyroTurn.reset(); // Сбросить регулятор
 
         pidChassisSync.setGains(getSyncRegulatorKp(), getSyncRegulatorKi(), getSyncRegulatorKd()); // Установка коэффицентов ПИД регулятора
         pidChassisSync.setDerivativeFilter(getSyncRegulatorKf()); // Установить фильтр дифференциального регулятора
@@ -157,6 +171,7 @@ namespace chassis {
 
         const emlPrev = leftMotor.angle(); // Считываем значение с энкодера с левого двигателя, правого двигателя перед запуском
         const emrPrev = rightMotor.angle();
+        const startGyroAngle = sensors.gyro1.angle(); // Начальный угол гироскопа (поворот вправо считается положительным)
 
         const timeOutUs = timeOut ? timeOut * 1000 : 0; // Перевод timeout в микросекунды
 
@@ -167,14 +182,24 @@ namespace chassis {
             const dt = (currTime - prevTime) / 1000;
             prevTime = currTime;
             if (timeOutUs && currTime - startTime >= timeOutUs) break; // Выход из алгоритма, если время вышло
+            const turnedDeg = (sensors.gyro1.angle() - startGyroAngle) * dirSign;
+            if (turnedDeg >= absDeg) break; // Выход по достижении целевого угла гироскопа
+            const safeDt = dt <= 0 ? 1 : dt;
+            const currV = Math.clamp(0, maxV, Math.round(pidGyroTurn.compute(safeDt, turnedDeg)));
+            if (currV == 0) {
+                setPower(0, 0);
+                control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
+                continue;
+            }
+            const vLeft = currV * dirSign;
+            const vRight = -currV * dirSign;
             const eml = leftMotor.angle() - emlPrev;
             const emr = rightMotor.angle() - emrPrev;
-            if ((Math.abs(eml) + Math.abs(emr)) / 2 >= calcMotRot) break;
-            // const errorRaw = advmotctrls.getErrorSyncMotors(eml, emr, vLeft, vRight);
-            // const error = Math.clamp(-1000, 1000, errorRaw);
-            // const u = pidChassisSync.compute(dt <= 0 ? 1 : dt, -error);
-            // const powers = advmotctrls.getPwrSyncMotors(u, vLeft, vRight);
-            // setPower(powers.pwrLeft, powers.pwrRight);
+            const errorRaw = advmotctrls.getErrorSyncMotors(eml, emr, vLeft, vRight);
+            const error = Math.clamp(-1000, 1000, errorRaw);
+            const u = pidChassisSync.compute(safeDt, -error);
+            const powers = advmotctrls.getPwrSyncMotors(u, vLeft, vRight);
+            setPower(powers.pwrLeft, powers.pwrRight);
             control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
         }
         stop(Braking.Hold); // Удерживание при торможении
