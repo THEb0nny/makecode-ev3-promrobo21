@@ -148,7 +148,7 @@ namespace chassis {
         }
         if (maxV < 0) console.log(`Warning: maxV is negative (${maxV}). Using absolute value.`);
 
-        maxV = Math.clamp(0, 100, Math.abs(maxV) >> 0); // Берём модуль скорости, ограничиваем от 0 до 100 и отсекаем дробную часть
+        maxV = Math.constrain(Math.abs(maxV) >> 0, 0, 100); // Берём модуль скорости, ограничиваем от 0 до 100 и отсекаем дробную часть
         if (maxV == 0) {
             stop(Braking.Hold);
             return;
@@ -180,12 +180,12 @@ namespace chassis {
         while (true) {
             const currTime = control.micros();
             const dt = (currTime - prevTime) / 1000;
+            const safeDt = dt <= 0 ? 1 : dt;
             prevTime = currTime;
             if (timeOutUs && currTime - startTime >= timeOutUs) break; // Выход из алгоритма, если время вышло
             const turnedDeg = (sensors.gyro1.angle() - startGyroAngle) * dirSign;
             if (turnedDeg >= absDeg) break; // Выход по достижении целевого угла гироскопа
-            const safeDt = dt <= 0 ? 1 : dt;
-            const currV = Math.clamp(0, maxV, Math.round(pidGyroTurn.compute(safeDt, turnedDeg)));
+            const currV = Math.constrain(Math.round(pidGyroTurn.compute(safeDt, turnedDeg)), 0, maxV);
             if (currV == 0) {
                 setPower(0, 0);
                 control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
@@ -196,7 +196,7 @@ namespace chassis {
             const eml = leftMotor.angle() - emlPrev;
             const emr = rightMotor.angle() - emrPrev;
             const errorRaw = advmotctrls.getErrorSyncMotors(eml, emr, vLeft, vRight);
-            const error = Math.clamp(-1000, 1000, errorRaw);
+            const error = Math.constrain(errorRaw, -1000, 1000);
             const u = pidChassisSync.compute(safeDt, -error);
             const powers = advmotctrls.getPwrSyncMotors(u, vLeft, vRight);
             setPower(powers.pwrLeft, powers.pwrRight);
