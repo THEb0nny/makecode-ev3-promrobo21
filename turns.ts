@@ -134,4 +134,49 @@ namespace chassis {
         }
         stop(Braking.Hold); // Удерживание при торможении
     }
+
+    function gyroSpinTurn(deg: number, maxV: number, timeOut?: number) {
+        if (deg == 0 || maxV == 0) {
+            stop(Braking.Hold);
+            return;
+        }
+        if (maxV < 0) console.log(`Warning: maxV is negative (${maxV}). Using absolute value.`);
+
+        maxV = Math.clamp(0, 100, Math.abs(maxV) >> 0); // Берём модуль скорости, ограничиваем от 0 до 100 и отсекаем дробную часть
+
+        const calcMotRot = Math.round(Math.turnToTicks(Math.abs(deg))); // Расчёт угла поворота моторов для поворота
+
+        const vLeftMax = deg < 0 ? -maxV : maxV;
+        const vRightMax = deg > 0 ? -maxV : maxV;
+
+        pidChassisSync.setGains(getSyncRegulatorKp(), getSyncRegulatorKi(), getSyncRegulatorKd()); // Установка коэффицентов ПИД регулятора
+        pidChassisSync.setDerivativeFilter(getSyncRegulatorKf()); // Установить фильтр дифференциального регулятора
+        pidChassisSync.setControlSaturation(-100, 100); // Установка интервалов регулирования
+        pidChassisSync.setPoint(0); // Установить нулевую уставку регулятору
+        pidChassisSync.reset(); // Сбросить регулятор
+
+        const emlPrev = leftMotor.angle(); // Считываем значение с энкодера с левого двигателя, правого двигателя перед запуском
+        const emrPrev = rightMotor.angle();
+
+        const timeOutUs = timeOut ? timeOut * 1000 : 0; // Перевод timeout в микросекунды
+
+        let prevTime = control.micros(); // Переменная для хранения предыдущего времени для цикла регулирования
+        const startTime = prevTime; // Стартовое время алгоритма
+        while (true) {
+            const currTime = control.micros();
+            const dt = (currTime - prevTime) / 1000;
+            prevTime = currTime;
+            if (timeOutUs && currTime - startTime >= timeOutUs) break; // Выход из алгоритма, если время вышло
+            const eml = leftMotor.angle() - emlPrev;
+            const emr = rightMotor.angle() - emrPrev;
+            if ((Math.abs(eml) + Math.abs(emr)) / 2 >= calcMotRot) break;
+            // const errorRaw = advmotctrls.getErrorSyncMotors(eml, emr, vLeft, vRight);
+            // const error = Math.clamp(-1000, 1000, errorRaw);
+            // const u = pidChassisSync.compute(dt <= 0 ? 1 : dt, -error);
+            // const powers = advmotctrls.getPwrSyncMotors(u, vLeft, vRight);
+            // setPower(powers.pwrLeft, powers.pwrRight);
+            control.pauseUntilTimeUs(currTime, 1000); // Ожидание выполнения цикла в мкс
+        }
+        stop(Braking.Hold); // Удерживание при торможении
+    }
 }
