@@ -15,8 +15,8 @@ motions.setLineFollowOneSensorConditionMaxErr(50);
 const manipulatorMotor = motors.mediumD;
 
 // sensors.setColorSensorsAsLineSensors(sensors.color2, sensors.color3); // Установить датчики цвета в качестве датчиков линии
-sensors.setNxtLightSensorsAsLineSensors(sensors.nxtLight2, sensors.nxtLight3);
-sensors.setLineSensorsRawRefValues(2396, 1772, 1904, 1332); // Установить калибровочные значения чёрного и белого левого и правого датчика
+// sensors.setNxtLightSensorsAsLineSensors(sensors.nxtLight2, sensors.nxtLight3);
+// sensors.setLineSensorsRawRefValues(2396, 1772, 1904, 1332); // Установить калибровочные значения чёрного и белого левого и правого датчика
 
 const colorSensor = sensors.color4; // Датчик цвета, которым определяем цвет предмета
 
@@ -34,68 +34,6 @@ sensors.setHsvlToColorNumBoundariesColorSensor(colorSensor, {
     blueBoundary: 300,
     purpleBoundary: -1
 });
-
-// [База 0]                                                                    [тупик] 
-//    │                                                                           ⁞
-//    │      (1)─────────────────(2)─────────────────(3)┄┄[тупик]                 |
-//    │       │                   │                   │                           |
-//    │       │                   │                  (6)───────────────(7)        |
-//    │       │                   │                   │                 │         |
-//    │      (4)─────────────────(5)                  │                (8)───────(9)
-//    │       │                   │                   │                 |         │   
-//    │       │                   │                   │                 |         │   
-//   (10)────(11)────────────────(12)                 │                 |         │   
-//    │       │                   │                   │                 |         │   
-//    │       │                  (13)────────────────(14)─────────────(15)        │   
-//    │       ▼                   │                                     │         │
-//    ▼    [тупик]                ▼                                     ▼         ▼   
-// [тупик]                     [тупик]                               [тупик]  [База 16]
-
-// НАВИГАЦИОННЫЙ ГРАФ: КАРТА РРО 2026 (17 узлов)
-navigation.setNodesCount(17);
-navigation.buildGraph([
-    // ВЫХОД ИЗ БАЗЫ 1 (0)
-    navigation.createPath(0, 10, NavDirection.DownUp, 380),
-    // ВЕРХНИЙ КОНТУР
-    navigation.createPath(1, 2, NavDirection.RightLeft, 435),
-    navigation.createPath(2, 3, NavDirection.RightLeft, 445),
-    navigation.createBranch(3, NavDirection.Right), // тупик вправо над аркой
-    // ВЕРХНИЕ ВЕРТИКАЛИ
-    navigation.createPath(1, 4, NavDirection.DownUp, 320),
-    navigation.createPath(2, 5, NavDirection.DownUp, 320),
-    navigation.createPath(3, 6, NavDirection.DownUp, 250),
-    // СРЕДНЯЯ ПЕРЕМЫЧКА СЛЕВА
-    navigation.createPath(4, 5, NavDirection.RightLeft, 435),
-    // ОБЪЕЗД СПРАВА ВВЕРХУ
-    navigation.createPath(6, 7, NavDirection.RightLeft, 440),
-    navigation.createPath(7, 8, NavDirection.DownUp, 220),
-    // ДОРОЖКА ПОД ДЕВОЧКОЙ СПРАВА
-    navigation.createPath(8, 9, NavDirection.RightLeft, 330),
-    navigation.createBranch(9, NavDirection.Up), // тупик вверх вдоль края
-    // Съезд к Базе 2 (16)
-    navigation.createPath(9, 16, NavDirection.DownUp, 230),
-    // ВЕРТИКАЛИ К ЦЕНТРАЛЬНОЙ МАГИСТРАЛИ
-    navigation.createPath(4, 11, NavDirection.DownUp, 320),
-    navigation.createPath(5, 12, NavDirection.DownUp, 320),
-    navigation.createPath(6, 14, NavDirection.DownUp, 565), // длинная вертикаль справа от арки
-    navigation.createPath(8, 15, NavDirection.DownUp, 345),
-    // ЦЕНТРАЛЬНАЯ ГОРИЗОНТАЛЬ (ЗОНА КРЕСТА)
-    navigation.createPath(10, 11, NavDirection.RightLeft, 335),
-    navigation.createBranch(10, NavDirection.Down), // тупик вниз к черному квадрату
-    navigation.createPath(11, 12, NavDirection.RightLeft, 435),
-    navigation.createBranch(11, NavDirection.Down), // тупик вниз к черному квадрату (крест на 11!)
-    // ПЕРЕХОД К НИЖНЕЙ МАГИСТРАЛИ
-    navigation.createPath(12, 13, NavDirection.DownUp, 170),
-    // НИЖНЯЯ МАГИСТРАЛЬ
-    navigation.createPath(13, 14, NavDirection.RightLeft, 445),
-    navigation.createBranch(13, NavDirection.Down), // тупик вниз к черному квадрату
-    navigation.createPath(14, 15, NavDirection.RightLeft, 440),
-    navigation.createBranch(15, NavDirection.Down)  // тупик вниз к черному квадрату
-]);
-
-// Старт на Базе 1 (узел 0), робот смотрит вниз (270°) на узел 10
-navigation.setCurrentPosition(0);
-navigation.setCurrentDirection(NavDirection.Down);
 
 // Получить цвет
 function GetColor(debug: boolean = false): number {
@@ -219,37 +157,17 @@ function Main() {
         colorSensor.rgbRaw();
         pause(10);
     }
-    sensors.preparationLineSensor(); // Предварительно подготовить датчики линии
+    // sensors.preparationLineSensor(); // Предварительно подготовить датчики линии
 
     brick.setStatusLight(StatusLight.GreenPulse); // Сигнал о готовности светодиодами
     brick.buttonEnter.pauseUntil(ButtonEvent.Pressed); // Ждём нажатия
     music.playTone(262, music.beat(BeatFraction.Half)); // Звук начала
 
-    // Тестовый поиск пути: из Базы 1 (0) в Базу 2 (16)
-    const pathToBase2 = navigation.algorithmDijkstra(0, 16);
-    console.log(`Путь из Базы 1 в Базу 2: ${pathToBase2.join(' -> ')}`);
-
-    navigation.followLineByPath(pathToBase2, AfterLineMotion.SmoothRolling, { 
-        vStartMove: 30, 
-        vMaxMove: 60, 
-        vTurn: 60, 
-        // accelStartDist: 30, 
-        Kp: 0.1, 
-        Kd: 0.5,
-        KpSide: 0.2,
-        KdSide: 0.5
-    });
-
-    brick.buttonEnter.pauseUntil(ButtonEvent.Pressed); // Ждём нажатия
-    const path = navigation.algorithmDijkstra(navigation.getCurrentPosition(), 4);
-    console.log(`Путь1: ${path.join(' -> ')}`);
-    navigation.followLineByPath(path, AfterLineMotion.SmoothRolling);
-
-    brick.buttonEnter.pauseUntil(ButtonEvent.Pressed); // Ждём нажатия
-
-    const path2 = navigation.algorithmDijkstra(navigation.getCurrentPosition(), 15);
-    console.log(`Путь2: ${path.join(' -> ')}`);
-    navigation.followLineByPath(path2, AfterLineMotion.SmoothRolling);
+    sensors.setGyroSensor(sensors.gyro4);
+    sensors.gyro4.calibrate();
+    console.log(`startAngle=${sensors.gyro4.angle()} rate=${sensors.gyro4.rate()}`);
+    chassis.gyroSpinTurn(90, 60, 2000);
+    console.log(`endAngle=${sensors.gyro4.angle()} rate=${sensors.gyro4.rate()}`);
 }
 
 Main();
