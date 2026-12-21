@@ -14,7 +14,7 @@
         "enums.ts",
         "motions.ts",
         "turns.ts",
-        "turns-gyro.ts",
+        "gyro_turns.ts",
         "ns.ts",
         "levelings.ts",
         "tune.ts",
