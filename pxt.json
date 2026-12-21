@@ -35,7 +35,8 @@
         "navigation_motions.ts",
         "navigation_motions_param.ts",
         "statistics.ts",
-        "ht_color_sensor.ts"
+        "ht_color_sensor.ts",
+        "gyro_sensor.ts"
     ],
     "testFiles": [
         "test.ts",

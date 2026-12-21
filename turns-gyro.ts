@@ -1,24 +1,17 @@
 namespace chassis {
 
-    let gyroSensor: sensors.GyroSensor; // Гироскоп робота
-
     const pidGyroTurn = new automation.PIDController(); // PID для поворота по гироскопу
     let gyroTurnKp = 1.5;
     let gyroTurnKi = 0;
     let gyroTurnKd = 0;
     let gyroTurnKf = 0;
-    
 
-    function setGyroSensor(newGyroSensor: sensors.GyroSensor) {
-        gyroSensor = newGyroSensor;
-    }
-
-    function gyroSpinTurn(deg: number, maxV: number, timeOut?: number, params?: params.LineFollow) {
+    export function gyroSpinTurn(deg: number, maxV: number, timeOut?: number, params?: params.LineFollow) {
         if (deg == 0 || maxV == 0) {
             stop(Braking.Hold);
             return;
         }
-        if (!gyroSensor) {
+        if (!sensors.gyroSensor) {
             console.log("Error: gyroSensor is not set!");
             stop(Braking.Hold);
             return;
@@ -54,7 +47,7 @@ namespace chassis {
 
         const emlPrev = leftMotor.angle(); // Считываем значение с энкодера с левого двигателя, правого двигателя перед запуском
         const emrPrev = rightMotor.angle();
-        const startGyroAngle = gyroSensor.angle(); // Начальный угол гироскопа (поворот вправо считается положительным)
+        const startGyroAngle = sensors.gyroSensor.angle(); // Начальный угол гироскопа (поворот вправо считается положительным)
 
         const timeOutUs = timeOut ? timeOut * 1000 : 0; // Перевод timeout в микросекунды
 
@@ -66,7 +59,7 @@ namespace chassis {
             const safeDt = dt <= 0 ? 1 : dt;
             prevTime = currTime;
             if (timeOutUs && currTime - startTime >= timeOutUs) break; // Выход из алгоритма, если время вышло
-            const turnedDeg = (gyroSensor.angle() - startGyroAngle) * dirSign;
+            const turnedDeg = (sensors.gyroSensor.angle() - startGyroAngle) * dirSign;
             if (turnedDeg >= absDeg) break; // Выход по достижении целевого угла гироскопа
             const currV = Math.constrain(Math.round(pidGyroTurn.compute(safeDt, turnedDeg)), 0, maxV);
             if (currV == 0) {
